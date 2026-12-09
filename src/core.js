@@ -1,0 +1,394 @@
+/*
+ * DeGemini engine. Pure DOM code with no extension APIs, so it runs the
+ * same in the browser and in the jsdom unit tests.
+ */
+(function (root) {
+  'use strict';
+
+  const Rules =
+    root.DeGeminiRules || (typeof require === 'function' ? require('./rules.js') : null);
+
+  const ON_CLASS = 'degemini-on';
+  const ATTR = 'data-degemini';          // "hidden" | "sep"
+  const RULE_ATTR = 'data-degemini-rule'; // which rule hid it
+  const STYLE_ID = 'degemini-style';
+
+  // Controls whose label we inspect.
+  const CONTROLS = [
+    'button',
+    'a[href]',
+    '[role="link"]',
+    '[role="button"]',
+    '[role="menuitem"]',
+    '[role="menuitemcheckbox"]',
+    '[role="tab"]',
+    '[role="option"]',
+    '.goog-menuitem',
+  ].join(',');
+
+  // Never look inside user content: the document canvas, spreadsheet grid,
+  // slide canvas, file lists, or anything editable.
+  const USER_CONTENT = [
+    '[contenteditable="true"]',
+    '.kix-appview-editor',
+    '.kix-page',
+    '#waffle-grid-container',
+    '.grid-container',
+    '#workspace-container',
+    '.punch-viewer-content',
+    '[role="grid"]',
+    '[role="row"]',
+    '[role="gridcell"]',
+    '[role="treeitem"]',
+    '[role="listitem"]',
+    '[data-id]',
+    '#rso',            // Google Search organic results
+    '.a3s',            // Gmail message body
+    '[role="main"] table',
+  ].join(',');
+
+  const SEARCH_HOST = /^www\.google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+
+  const SEPARATOR = '.goog-menuseparator, .apps-hoverable-menu-separator-container, [role="separator"]';
+  const MENU = '.goog-menu, [role="menu"]';
+
+  /** Which Google app a URL belongs to, or null. */
+  function detectApp(url) {
+    let u;
+    try { u = new URL(url); } catch (_) { return null; }
+    const h = u.hostname;
+    if (SEARCH_HOST.test(h)) return 'search';
+    if (h === 'mail.google.com') return 'gmail';
+    if (h === 'drive.google.com') return 'drive';
+    if (h === 'calendar.google.com') return 'calendar';
+    if (h === 'keep.google.com' || h === 'chat.google.com' || h === 'meet.google.com') return 'more';
+    if (h !== 'docs.google.com') return null;
+    if (u.pathname.startsWith('/document')) return 'docs';
+    if (u.pathname.startsWith('/spreadsheets')) return 'sheets';
+    if (u.pathname.startsWith('/presentation')) return 'slides';
+    return null;
+  }
+
+  /**
+   * Visible label of a control, normalised: whitespace collapsed and any
+   * quoted user text removed (e.g. `Define "my Gemini notes"`).
+   */
+  function labelOf(el) {
+    const labelNode = el.querySelector && el.querySelector('.goog-menuitem-label');
+    const raw =
+      el.getAttribute('aria-label') ||
+      (labelNode && labelNode.textContent) ||
+      el.getAttribute('data-tooltip') ||
+      el.textContent ||
+      '';
+    return raw
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/(['"‘“]).*?(['"’”…]|$)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      // Docs glues submenu arrows, shortcuts, mnemonics and badges onto the
+      // label: "Refine the selected textNew►", "Accept Gemini suggestionCtrl+Enter",
+      // "Gemini(2)", "Help me writeNew".
+      .replace(/[►▸›▶]+$/, '')
+      .replace(/(Ctrl|Alt|Shift|Cmd|Meta|⌘|⌥|⇧)\s*\+.*$/, '')
+      .replace(/\s*\([A-Z0-9]\)$/i, '')
+      .replace(/(New|Beta|Premium|Updated)$/, '')
+      .trim();
+  }
+
+  /** The first rule whose label patterns match, among `rules`. */
+  function matchLabel(label, rules) {
+    if (!label || label.length > 80) return null;
+    for (const rule of rules) {
+      for (const re of rule.labels || []) if (re.test(label)) return rule;
+    }
+    return null;
+  }
+
+  function isValidSelector(doc, sel) {
+    try { doc.createDocumentFragment().querySelector(sel); return true; } catch (_) { return false; }
+  }
+
+  function parseCustomSelectors(doc, text) {
+    return String(text || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s && !s.startsWith('//') && !s.startsWith('#!'))
+      .filter((s) => isValidSelector(doc, s));
+  }
+
+  function appEnabled(settings, app) {
+    return !!(settings.enabled && app && settings.apps[app] !== false);
+  }
+
+  function activeRules(settings, app) {
+    if (!appEnabled(settings, app)) return [];
+    return Rules.RULES.filter((r) => r.apps.includes(app) && settings.features[r.id] !== false);
+  }
+
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /** User-supplied labels ("one per line") become a pseudo-rule. */
+  function customLabelRule(text) {
+    const labels = String(text || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s && !s.startsWith('//'))
+      .map((s) => new RegExp('^' + escapeRegExp(s) + '\\b', 'i'));
+    return labels.length ? { id: 'custom', selectors: [], labels } : null;
+  }
+
+  const HIDE = 'display: none !important;';
+  const HIGHLIGHT =
+    'outline: 2px dashed #e8453c !important; outline-offset: -2px !important;' +
+    ' opacity: .55 !important; background: rgba(232,69,60,.08) !important;';
+
+  /** Build the stylesheet for the currently active rules. */
+  function buildCss(rules, customSelectors, mode) {
+    const decl = mode === 'highlight' ? HIGHLIGHT : HIDE;
+    const sels = rules.flatMap((r) => r.selectors || []).concat(customSelectors || []);
+    const lines = sels.map((s) => `html.${ON_CLASS} ${s} { ${decl} }`);
+    lines.push(`html.${ON_CLASS} [${ATTR}="hidden"] { ${decl} }`);
+    // Collapsed separators are always hidden, even in highlight mode.
+    lines.push(`html.${ON_CLASS} [${ATTR}="sep"] { ${HIDE} }`);
+    return lines.join('\n');
+  }
+
+  /**
+   * For heading-based blocks (Search's AI Overview): from the heading, climb
+   * to the widest ancestor that does not contain `outside` (the organic
+   * results), i.e. the AI block itself. Headings inside `outside` are ignored.
+   */
+  function blockFor(heading, outsideSel) {
+    const doc = heading.ownerDocument;
+    const outside = outsideSel && doc.querySelector(outsideSel);
+    if (!outside) return null;
+    if (outside.contains(heading)) return null;
+    let node = heading;
+    while (node.parentElement && node.parentElement !== doc.body && !node.parentElement.contains(outside)) {
+      node = node.parentElement;
+    }
+    return node === heading ? null : node;
+  }
+
+  /**
+   * After removing menu items a menu can end up with two separators in a row,
+   * or one at the very top/bottom. Hide those. Docs toggles separators itself,
+   * so recompute from scratch each time.
+   */
+  function tidySeparators(doc, win) {
+    const menus = new Set();
+    for (const el of doc.querySelectorAll(`[${ATTR}="hidden"]`)) {
+      const p = el.parentElement;
+      if (p && p.querySelector(':scope > ' + SEPARATOR.split(', ').join(', :scope > '))) menus.add(p);
+    }
+    for (const menu of menus) {
+      for (const s of menu.querySelectorAll(`:scope > [${ATTR}="sep"]`)) s.removeAttribute(ATTR);
+      let last = null;
+      for (const child of menu.children) {
+        if (isHidden(child, win)) continue;
+        if (child.matches(SEPARATOR) && (!last || last.matches(SEPARATOR))) {
+          child.setAttribute(ATTR, 'sep');
+          continue;
+        }
+        last = child;
+      }
+      if (last && last.matches(SEPARATOR)) last.setAttribute(ATTR, 'sep');
+    }
+  }
+
+  function isHidden(el, win) {
+    if (el.hasAttribute(ATTR)) return true;
+    if (el.style && el.style.display === 'none') return true;
+    const cs = win && win.getComputedStyle ? win.getComputedStyle(el) : null;
+    return !!cs && cs.display === 'none';
+  }
+
+  /**
+   * Climb from a matched control to the widest wrapper that holds nothing but
+   * it (e.g. Drive's chip around the "Ask Gemini" button), so no empty pill
+   * is left behind. Stops at menus, toolbars and anything with other content.
+   */
+  function wrapperOf(el) {
+    const text = el.textContent.trim();
+    let node = el;
+    for (let i = 0; i < 3; i++) {
+      const p = node.parentElement;
+      if (!p || p === el.ownerDocument.body) break;
+      if (p.matches(MENU + ', [role="toolbar"], [role="menubar"], [role="dialog"]')) break;
+      if (p.textContent.trim() !== text || p.children.length > 1) break;
+      node = p;
+    }
+    return node;
+  }
+
+  function createEngine({ document: doc, window: win, url, onChange }) {
+    const app = detectApp(url);
+    const htmlEl = doc.documentElement;
+    let settings = Rules.withDefaults(null);
+    let rules = [];
+    let labelRules = [];
+    let customSelectors = [];
+    let peeking = false;
+    let pending = false;
+    let lastReport = '';
+    const closed = new WeakSet();
+    const found = new Map(); // rule id -> number of elements matched
+
+    function on() {
+      return rules.length + customSelectors.length + labelRules.length > 0 && !peeking;
+    }
+
+    function ensureStyle() {
+      let style = doc.getElementById(STYLE_ID);
+      if (!style) {
+        style = doc.createElement('style');
+        style.id = STYLE_ID;
+        (doc.head || htmlEl).appendChild(style);
+      }
+      const css = buildCss(rules, customSelectors, settings.mode);
+      if (style.textContent !== css) style.textContent = css;
+    }
+
+    function clearMarks() {
+      for (const el of doc.querySelectorAll(`[${ATTR}]`)) {
+        el.removeAttribute(ATTR);
+        el.removeAttribute(RULE_ATTR);
+      }
+    }
+
+    function mark(el, ruleId) {
+      if (el.hasAttribute(ATTR)) return;
+      el.setAttribute(ATTR, 'hidden');
+      el.setAttribute(RULE_ATTR, ruleId);
+      found.set(ruleId, (found.get(ruleId) || 0) + 1);
+    }
+
+    function report() {
+      const hidden = [...found.keys()].sort();
+      const key = hidden.join(',') + '|' + peeking + '|' + on();
+      if (key === lastReport) return;
+      lastReport = key;
+      if (onChange) onChange({ app, active: on(), peeking, hidden });
+    }
+
+    function scan() {
+      if (!on()) return report();
+
+      // 1. Label-matched controls.
+      if (labelRules.length) {
+        for (const el of doc.querySelectorAll(CONTROLS)) {
+          if (el.hasAttribute(ATTR) || el.closest(USER_CONTENT)) continue;
+          const rule = matchLabel(labelOf(el), labelRules);
+          if (rule) mark(wrapperOf(el), rule.id);
+        }
+      }
+
+      // 2. Selector rules: CSS does the hiding; just record what matched.
+      for (const rule of rules) {
+        if (found.has(rule.id)) continue;
+        for (const sel of rule.selectors || []) {
+          const n = doc.querySelectorAll(sel).length;
+          if (n) { found.set(rule.id, n); break; }
+        }
+      }
+      if (!found.has('custom')) {
+        const n = customSelectors.reduce((acc, s) => acc + doc.querySelectorAll(s).length, 0);
+        if (n) found.set('custom', n);
+      }
+
+      // 3. Heading-based blocks (only if the selectors didn't already get it).
+      for (const rule of rules) {
+        if (!rule.blocks || found.has(rule.id)) continue;
+        for (const b of rule.blocks) {
+          const walker = doc.createTreeWalker(doc.body || htmlEl, 4 /* SHOW_TEXT */);
+          for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+            const v = t.nodeValue;
+            if (v.length > 60 || !b.heading.test(v.trim())) continue;
+            const h = t.parentElement;
+            if (!h || h.closest(`[${ATTR}]`)) continue;
+            const block = blockFor(h, b.outside);
+            if (block) mark(block, rule.id);
+          }
+        }
+      }
+
+      // 4. Dialogs we close instead of hide.
+      for (const rule of rules) {
+        for (const sel of rule.close || []) {
+          for (const btn of doc.querySelectorAll(sel)) {
+            if (closed.has(btn)) continue;
+            closed.add(btn);
+            found.set(rule.id, (found.get(rule.id) || 0) + 1);
+            btn.click();
+          }
+        }
+      }
+
+      tidySeparators(doc, win);
+      report();
+    }
+
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      const raf = win.requestAnimationFrame ? win.requestAnimationFrame.bind(win) : (f) => win.setTimeout(f, 16);
+      raf(() => { pending = false; scan(); });
+    }
+
+    const observer = new win.MutationObserver((mutations) => {
+      if (!on()) return;
+      // Menus open by flipping style/class; ignore other attribute churn
+      // (e.g. the blinking cursor) to keep idle CPU at zero.
+      for (const m of mutations) {
+        if (m.type === 'childList' || (m.target.nodeType === 1 && m.target.closest(MENU + ', [role="dialog"]'))) {
+          return schedule();
+        }
+      }
+    });
+
+    function apply() {
+      rules = activeRules(settings, app);
+      const enabledHere = appEnabled(settings, app);
+      customSelectors = enabledHere ? parseCustomSelectors(doc, settings.customSelectors) : [];
+      const custom = enabledHere ? customLabelRule(settings.customLabels) : null;
+      labelRules = rules.filter((r) => r.labels && r.labels.length).concat(custom ? [custom] : []);
+
+      htmlEl.classList.toggle(ON_CLASS, on());
+      ensureStyle();
+      clearMarks();
+      found.clear();
+      observer.disconnect();
+      if (on()) {
+        observer.observe(htmlEl, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['style', 'class', 'aria-hidden'],
+        });
+      }
+      scan();
+    }
+
+    return {
+      app,
+      start(initial) { settings = Rules.withDefaults(initial); apply(); },
+      update(next) { settings = Rules.withDefaults(next); apply(); },
+      setPeek(v) { peeking = !!v; lastReport = ''; apply(); },
+      isPeeking() { return peeking; },
+      status() { return { app, active: on(), peeking, hidden: [...found.keys()].sort() }; },
+      scan,
+      stop() { observer.disconnect(); htmlEl.classList.remove(ON_CLASS); clearMarks(); },
+    };
+  }
+
+  const api = {
+    createEngine, detectApp, labelOf, matchLabel, activeRules, buildCss, blockFor,
+    parseCustomSelectors, customLabelRule, ON_CLASS, ATTR, RULE_ATTR,
+  };
+  root.DeGemini = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

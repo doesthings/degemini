@@ -1,0 +1,25 @@
+name: Bug report
+description: DeGemini hid something it shouldn't have, or broke a page.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What was hidden or broken, on which Google app and page?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 143
+  - type: input
+    id: version
+    attributes:
+      label: DeGemini version

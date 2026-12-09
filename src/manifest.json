@@ -1,0 +1,127 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "DeGemini",
+  "version": "2.0.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "homepage_url": "https://github.com/doesthings/degemini",
+  "minimum_chrome_version": "110",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "DeGemini",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "toggle-enabled": {
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
+      "description": "Turn DeGemini on or off everywhere"
+    },
+    "peek": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Temporarily show Gemini on the current tab"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://docs.google.com/*",
+        "https://drive.google.com/*",
+        "https://mail.google.com/*",
+        "https://calendar.google.com/*",
+        "https://keep.google.com/*",
+        "https://chat.google.com/*",
+        "https://meet.google.com/*",
+        "https://www.google.com/*",
+        "https://www.google.co.uk/*",
+        "https://www.google.ca/*",
+        "https://www.google.com.au/*",
+        "https://www.google.de/*",
+        "https://www.google.fr/*",
+        "https://www.google.es/*",
+        "https://www.google.it/*",
+        "https://www.google.nl/*",
+        "https://www.google.co.in/*",
+        "https://www.google.co.jp/*",
+        "https://www.google.com.br/*",
+        "https://www.google.com.mx/*",
+        "https://www.google.co.il/*",
+        "https://www.google.pl/*",
+        "https://www.google.se/*",
+        "https://www.google.ch/*",
+        "https://www.google.at/*",
+        "https://www.google.be/*",
+        "https://www.google.dk/*",
+        "https://www.google.fi/*",
+        "https://www.google.no/*",
+        "https://www.google.pt/*",
+        "https://www.google.ie/*",
+        "https://www.google.co.nz/*",
+        "https://www.google.co.za/*",
+        "https://www.google.com.tr/*",
+        "https://www.google.com.sg/*",
+        "https://www.google.com.hk/*",
+        "https://www.google.com.tw/*",
+        "https://www.google.co.kr/*",
+        "https://www.google.com.ar/*",
+        "https://www.google.cl/*",
+        "https://www.google.com.co/*",
+        "https://www.google.com.ph/*",
+        "https://www.google.co.id/*",
+        "https://www.google.com.my/*",
+        "https://www.google.com.vn/*",
+        "https://www.google.com.ua/*",
+        "https://www.google.gr/*",
+        "https://www.google.cz/*",
+        "https://www.google.hu/*",
+        "https://www.google.ro/*",
+        "https://www.google.sk/*",
+        "https://www.google.bg/*",
+        "https://www.google.hr/*",
+        "https://www.google.si/*",
+        "https://www.google.lt/*",
+        "https://www.google.lv/*",
+        "https://www.google.ee/*",
+        "https://www.google.rs/*",
+        "https://www.google.com.eg/*",
+        "https://www.google.com.sa/*",
+        "https://www.google.ae/*",
+        "https://www.google.com.pk/*",
+        "https://www.google.com.ng/*",
+        "https://www.google.co.ke/*",
+        "https://www.google.com.pe/*"
+      ],
+      "js": [
+        "rules.js",
+        "core.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
