@@ -52,6 +52,18 @@
   const SEPARATOR = '.goog-menuseparator, .apps-hoverable-menu-separator-container, [role="separator"]';
   const MENU = '.goog-menu, [role="menu"]';
 
+  /**
+   * Normalise UI text: Unicode compatibility forms (NBSP → space, full-width
+   * letters), zero-width characters dropped, whitespace collapsed.
+   */
+  function norm(s) {
+    return String(s || '')
+      .normalize('NFKC')
+      .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   /** Which Google app a URL belongs to, or null. */
   function detectApp(url) {
     let u;
@@ -81,9 +93,7 @@
       el.getAttribute('data-tooltip') ||
       el.textContent ||
       '';
-    return raw
-      .replace(/\s+/g, ' ')
-      .trim()
+    return norm(raw)
       .replace(/(['"‘“]).*?(['"’”…]|$)/g, '')
       .replace(/\s+/g, ' ')
       .trim()
@@ -157,21 +167,43 @@
     return lines.join('\n');
   }
 
-  /**
-   * For heading-based blocks (Search's AI Overview): from the heading, climb
-   * to the widest ancestor that does not contain `outside` (the organic
-   * results), i.e. the AI block itself. Headings inside `outside` are ignored.
-   */
-  function blockFor(heading, outsideSel) {
-    const doc = heading.ownerDocument;
-    const outside = outsideSel && doc.querySelector(outsideSel);
-    if (!outside) return null;
-    if (outside.contains(heading)) return null;
-    let node = heading;
-    while (node.parentElement && node.parentElement !== doc.body && !node.parentElement.contains(outside)) {
-      node = node.parentElement;
+  // What an AI block's wrapper must never swallow on Google Search.
+  const RESULTS = [
+    '#rso', '#botstuff', 'a h3', '[role="navigation"]', 'form[role="search"]',
+    'textarea[name="q"]', 'input[name="q"]', 'footer',
+  ].join(',');
+  const HEADING = '[role="heading"], h1, h2, h3, h4, h5, h6';
+  // Page structure a block may never contain (an AI block may contain its
+  // own cited links, so "a h3" alone is fine inside it).
+  const STRUCTURE = '#rso, #botstuff, [role="navigation"], form[role="search"], textarea[name="q"], input[name="q"], footer';
+
+  /** Does `parent` hold any RESULTS element outside `node`? */
+  function holdsResults(parent, node) {
+    for (const r of parent.querySelectorAll(RESULTS)) {
+      if (!node.contains(r) && !r.contains(node)) return true;
     }
-    return node === heading ? null : node;
+    return parent.matches('#rso');
+  }
+
+  /**
+   * For Search's AI Overview: from a marker or heading inside the block, climb
+   * to the widest ancestor that holds no search results, search box or
+   * navigation, i.e. the AI block itself. Works whether the block sits above
+   * the results or inside #rso. Returns null if nothing sensible is found.
+   */
+  function blockFor(start) {
+    const doc = start.ownerDocument;
+    // A result's own title/link, the search box, navigation or anything typeable.
+    if (start.closest('a[href], textarea, input, select, [contenteditable], [role="navigation"], form, script, style')) return null;
+    let node = start;
+    for (;;) {
+      const p = node.parentElement;
+      if (!p || p === doc.body || p === doc.documentElement) break;
+      if (p.matches('[role="main"]') || holdsResults(p, node)) break;
+      node = p;
+    }
+    if (node === doc.body || node.matches('[role="main"]') || node.matches(RESULTS) || node.querySelector(STRUCTURE)) return null;
+    return node;
   }
 
   /**
@@ -300,18 +332,31 @@
         if (n) found.set('custom', n);
       }
 
-      // 3. Heading-based blocks (only if the selectors didn't already get it).
+      // 3. Blocks (Search's AI Overview), found from markers, then headings.
       for (const rule of rules) {
-        if (!rule.blocks || found.has(rule.id)) continue;
+        if (!rule.blocks) continue;
         for (const b of rule.blocks) {
+          let got = false;
+          const take = (el) => {
+            if (el.closest(`[${ATTR}]`)) { got = true; return; }
+            const block = blockFor(el);
+            if (block) { mark(block, rule.id); got = true; }
+          };
+          for (const sel of b.anchors || []) for (const el of doc.querySelectorAll(sel)) take(el);
+          if (got || !b.heading) continue;
+          // Real headings first; they may sit inside #rso in newer layouts.
+          for (const h of doc.querySelectorAll(HEADING)) {
+            const t = norm(h.textContent);
+            if (t.length <= 60 && b.heading.test(t)) take(h);
+          }
+          if (got || found.has(rule.id)) continue;
+          // Last resort: any short text node outside the organic results.
           const walker = doc.createTreeWalker(doc.body || htmlEl, 4 /* SHOW_TEXT */);
           for (let t = walker.nextNode(); t; t = walker.nextNode()) {
             const v = t.nodeValue;
-            if (v.length > 60 || !b.heading.test(v.trim())) continue;
+            if (v.length > 60 || !b.heading.test(norm(v))) continue;
             const h = t.parentElement;
-            if (!h || h.closest(`[${ATTR}]`)) continue;
-            const block = blockFor(h, b.outside);
-            if (block) mark(block, rule.id);
+            if (h && !h.closest('#rso')) take(h);
           }
         }
       }
@@ -386,7 +431,7 @@
   }
 
   const api = {
-    createEngine, detectApp, labelOf, matchLabel, activeRules, buildCss, blockFor,
+    createEngine, detectApp, labelOf, matchLabel, activeRules, buildCss, blockFor, norm,
     parseCustomSelectors, customLabelRule, ON_CLASS, ATTR, RULE_ATTR,
   };
   root.DeGemini = api;

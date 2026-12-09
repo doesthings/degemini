@@ -231,6 +231,100 @@ test('Search: heading fallback works in other languages', () => {
   assert.equal($('.top-block').getAttribute(Core.ATTR), 'hidden');
 });
 
+const NL = 'https://www.google.nl/search?q=test&hl=nl';
+
+// Classic layout, Dutch, as served in December 2026 (structure kept, ids and
+// obfuscated attributes trimmed). Overview above #rso, marked with data-aioc;
+// "AI-modus" is a <button role="link"> with no href.
+const NL_CLASSIC = `
+  <div role="navigation"><div class="tabs">
+    <div class="WMDtKb"><button role="link" class="aimode-btn" type="button">AI-modus</button></div>
+    <div role="listitem"><a href="/search?q=test" class="all">Alle</a></div>
+    <div class="more"><a href="/search?q=test&udm=50" class="aimode-more">AI-modus</a></div>
+  </div></div>
+  <textarea name="q">test</textarea>
+  <div role="main"><div id="rcnt">
+    <div class="SLPe5b"><div><div id="Odp5De"><div class="Kevs9"><div id="eKIzJc">
+      <div class="hdzaWe"><div jscontroller="EYwa3d" class="aio-outer">
+        <div id="m-x-content"><section>
+          <div data-aioc="" class="aio-content">
+            <div role="heading" aria-level="2"><strong>AI-overzicht</strong></div>
+            <p>Alles werkt! Waar kan ik je vandaag mee helpen?</p>
+          </div>
+        </section></div>
+        <button class="more-btn">Meer tonen</button>
+      </div></div>
+    </div></div></div></div></div>
+    <div id="rso">
+      <div class="result"><a href="https://nos.nl/x"><h3>Heb ik corona gehad?</h3></a><span>NOS</span></div>
+    </div>
+  </div></div>`;
+
+test('Search (nl, classic layout): hides the whole overview and the AI-modus button', () => {
+  const { $, hidden } = setup(NL, NL_CLASSIC);
+  assert.ok(hidden('.aio-content'));
+  assert.ok(hidden('.more-btn'), 'the "Meer tonen" button goes with the overview');
+  assert.equal($('.SLPe5b').getAttribute(Core.ATTR), 'hidden', 'climbs to the widest wrapper outside the results');
+  assert.ok(hidden('.aimode-btn'));
+  assert.ok(hidden('.aimode-more'));
+  assert.ok(!hidden('.all'));
+  assert.ok(!hidden('.result'));
+  assert.ok(!$('#rso').closest(`[${Core.ATTR}]`));
+  assert.ok(!$('[role="navigation"]').closest(`[${Core.ATTR}="hidden"]`), 'tab bar itself stays');
+});
+
+test('Search (nl, left-rail layout): overview inside #rso with no known markers', () => {
+  const { $, hidden } = setup(NL, `
+    <div class="rail"><a href="/" class="g-logo">G</a></div>
+    <textarea name="q">test</textarea>
+    <div role="main"><div id="rso">
+      <div class="newblock"><div class="inner">
+        <div role="heading" aria-level="2"><span class="sparkle"></span><strong>AI‑overzicht</strong></div>
+        <p>Alles werkt!</p><button>Meer tonen</button>
+      </div></div>
+      <div class="result"><a href="https://nos.nl/x"><h3>Heb ik corona gehad?</h3></a></div>
+      <div class="result2"><a href="https://rivm.nl/y"><h3>Testen bij klachten</h3></a></div>
+    </div></div>`);
+  assert.equal($('.newblock').getAttribute(Core.ATTR), 'hidden', 'stops at the child of #rso');
+  assert.ok(!hidden('.result'));
+  assert.ok(!hidden('.result2'));
+  assert.ok(!$('#rso').hasAttribute(Core.ATTR));
+});
+
+test('Search: never hides results that merely talk about AI Overviews', () => {
+  const { $, hidden } = setup(SEARCH, `
+    <textarea name="q">ai overview</textarea>
+    <div role="main"><div id="rso">
+      <div class="r1"><a href="https://blog.google/x"><h3>AI Overview</h3></a><span>An article title that is exactly the heading</span></div>
+      <div class="r2"><div role="heading">AI Overviews: what are they?</div><a href="https://x.com"><h3>Explainer</h3></a></div>
+      <div class="r3"><div>AI Overview</div><a href="https://y.com"><h3>Plain text inside a result</h3></a></div>
+    </div></div>`);
+  for (const r of ['.r1', '.r2', '.r3']) assert.ok(!hidden(r), r);
+  assert.ok(!$('[data-degemini]'), 'nothing marked at all');
+});
+
+test('Search: AI Mode is recognised in many languages, but not inside results', () => {
+  const { hidden } = setup('https://www.google.de/search?q=x', `
+    <div class="tabs">
+      <button role="link" class="de">KI-Modus</button>
+      <a href="/search?q=x" class="fr">Mode IA</a>
+      <a href="/search?q=x" class="ja">AI モード</a>
+      <a href="/search?q=x" class="keep">Bilder</a>
+    </div>
+    <div id="rso"><div class="res"><a href="https://ai.example"><h3>AI Mode</h3></a></div></div>`);
+  for (const c of ['.de', '.fr', '.ja']) assert.ok(hidden(c), c);
+  assert.ok(!hidden('.keep'));
+  assert.ok(!hidden('.res'));
+});
+
+test('labelOf normalises odd Unicode (NBSP, zero-width, non-breaking hyphen)', () => {
+  const { window } = setup(SEARCH, '');
+  const b = window.document.createElement('button');
+  b.textContent = 'AI\u00a0\u200bMode';
+  assert.equal(Core.labelOf(b), 'AI Mode');
+  assert.ok(Rules.AI_OVERVIEW.test(Core.norm('AI\u2011overzicht')));
+});
+
 test('settings: app and feature toggles turn rules off', () => {
   const s = Rules.withDefaults({ apps: { docs: false } });
   const off = setup(DOC, `<div id="docs-gemini-menu" role="menuitem">Gemini</div>`, s);

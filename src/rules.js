@@ -11,8 +11,9 @@
  *   labels     regexes tested against a button / menu item / tab label, for
  *              UI whose class names are obfuscated. Anchored at the start so
  *              they never match arbitrary text.
- *   blocks     { heading, outside } — find a heading by text and hide the
- *              whole block around it (used for Search's AI Overview)
+ *   blocks     { anchors, heading } — find a block from marker selectors or
+ *              its heading text and hide the widest wrapper around it that
+ *              holds no search results (used for Search's AI Overview)
  *   close      selectors of a close button to click, for modal dialogs where
  *              hiding would leave a dark backdrop behind
  *   defaultOn  false for opt-in rules
@@ -39,31 +40,58 @@
   const EDITORS = ['docs', 'sheets', 'slides'];
 
   // "AI Overview" heading in the most common Google UI languages.
-  const AI_OVERVIEW = new RegExp(
-    '^(' +
-      [
-        'AI Overview',
-        'Vue d[’\']ensemble IA',
-        'Übersicht mit KI',
-        'Visión general creada por IA',
-        'Resumen creado con IA',
-        'Panoramica IA',
-        'Visão geral criada por IA',
-        'AI-overzicht',
-        'Przegląd od AI',
-        'Обзор от ИИ',
-        'AI による概要',
-        'AI 摘要',
-        'AI 概览',
-        'AI 개요',
-        'סקירה כללית של AI',
-        'סקירה של AI',
-        'AI Genel Bakış',
-        'Ikhtisar AI',
-      ].join('|') +
-      ')$',
-    'i'
-  );
+  /**
+   * Turn a list of names into one anchored, case-insensitive regex that
+   * tolerates any mix of spaces, hyphens (incl. Unicode dashes) and
+   * apostrophes between words: "AI-overzicht" = "AI overzicht" = "AI‑overzicht".
+   */
+  function namesRegex(names) {
+    const sep = "[\\s\\-\u2010-\u2015\u2212'\u2019]*";
+    const alt = names
+      .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').split(/[\s\-\u2010-\u2015'\u2019]+/).join(sep))
+      .join('|');
+    return new RegExp('^(?:' + alt + ')\\s*:?$', 'i');
+  }
+
+  // Google Search's "AI Overview" heading in the interface languages we know.
+  // Matched against whole, normalised heading text only, never inside results.
+  const AI_OVERVIEW_NAMES = [
+    'AI Overview', 'AI Overviews',
+    'AI-overzicht',                                   // Dutch
+    'Übersicht mit KI', 'KI-Übersicht',               // German
+    "Vue d'ensemble IA", 'Aperçu IA', 'Aperçu généré par IA', // French
+    'Visión general creada por IA', 'Resumen creado con IA', 'Resumen de IA', // Spanish
+    'Panoramica IA', 'Panoramica AI', 'Panoramica creata dall\'IA', // Italian
+    'Visão geral criada por IA', 'Visão geral de IA',  // Portuguese
+    'Przegląd od AI', 'Podsumowanie AI',              // Polish
+    'AI-översikt', 'AI-oversigt', 'KI-oversikt', 'AI-oversikt', 'AI-yleiskatsaus', // Nordic
+    'Přehled od AI', 'Prehľad od AI',                 // Czech, Slovak
+    'Prezentare generală generată de AI',             // Romanian
+    'MI-áttekintés', 'AI-áttekintés',                 // Hungarian
+    'Επισκόπηση AI', 'Επισκόπηση από AI',             // Greek
+    'Обзор от ИИ', 'Огляд від ШІ',                    // Russian, Ukrainian
+    'AI Genel Bakış', 'Yapay Zeka Genel Bakışı',      // Turkish
+    'סקירה כללית של AI', 'סקירה של AI',               // Hebrew
+    'نظرة عامة بالذكاء الاصطناعي',                     // Arabic
+    'एआई से खास जानकारी', 'AI से खास जानकारी',          // Hindi
+    'Ikhtisar AI', 'Ringkasan AI',                    // Indonesian
+    'Ringkasan AI', 'Gambaran Keseluruhan AI',        // Malay
+    'Tổng quan do AI tạo',                            // Vietnamese
+    'ภาพรวมโดย AI',                                   // Thai
+    'AI による概要',                                   // Japanese
+    'AI 개요',                                         // Korean
+    'AI 摘要', 'AI 概览', 'AI 概覽',                    // Chinese
+  ];
+  const AI_OVERVIEW = namesRegex(AI_OVERVIEW_NAMES);
+
+  // The "AI Mode" tab/button in the same languages.
+  const AI_MODE = namesRegex([
+    'AI Mode', 'AI-modus', 'KI-Modus', 'Mode IA', 'Modo IA', 'Modalità AI', 'Modalità IA',
+    'Tryb AI', 'AI-läge', 'AI-tilstand', 'KI-modus', 'AI-modus', 'AI-tila', 'Režim AI',
+    'Modul AI', 'Modul IA', 'MI mód', 'AI mód', 'Λειτουργία AI', 'Режим ИИ', 'Режим ШІ',
+    'AI Modu', 'Yapay Zeka Modu', 'מצב AI', 'وضع الذكاء الاصطناعي', 'एआई मोड', 'AI मोड',
+    'Mode AI', 'Chế độ AI', 'โหมด AI', 'AI モード', 'AI 모드', 'AI 模式',
+  ]);
 
   const RULES = [
     // ── Everywhere in Workspace ─────────────────────────────────────────
@@ -182,14 +210,17 @@
         '#Odp5De:has(div[jscontroller="EYwa3d"])',
       ],
       labels: [],
-      blocks: [{ heading: AI_OVERVIEW, outside: '#rso' }],
+      // Found from Google's own markers first (any language, any layout),
+      // then from the heading; both climb to the widest wrapper that holds
+      // no search results, search box or navigation.
+      blocks: [{ anchors: ['[data-aioc]', 'div[jscontroller="EYwa3d"]'], heading: AI_OVERVIEW }],
     },
     {
       id: 'aiMode',
       apps: ['search'],
       title: '"AI Mode" tab and buttons',
       selectors: ['a[href*="udm=50"]'],
-      labels: [/^ai mode$/i, /^dive deeper in ai mode\b/i],
+      labels: [AI_MODE, /^dive deeper in ai mode\b/i],
     },
     {
       id: 'webOnly',
@@ -223,7 +254,7 @@
     };
   }
 
-  const api = { RULES, APPS, DEFAULT_SETTINGS, withDefaults, AI_OVERVIEW };
+  const api = { RULES, APPS, DEFAULT_SETTINGS, withDefaults, AI_OVERVIEW, AI_MODE, namesRegex };
   root.DeGeminiRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

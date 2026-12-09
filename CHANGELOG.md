@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.1.1 — 2026-12-09
 
+- **Sturdier AI Overview removal** ([#2](https://github.com/doesthings/degemini/issues/2)). The overview is now found three independent ways: Google's own overview markers (any language), its heading in ~30 interface languages (tolerant of hyphens, odd spaces and Unicode tricks), and a last-resort text match. It is hidden even when a newer Google layout puts it inside the results list, and the search box, navigation and real results are never touched.
+- **AI Mode tab hidden in ~30 languages** (“AI-modus”, “KI-Modus”, “Mode IA”, “AI モード”…), including the new button version without a link.
 - “Buy me a coffee” (Ko-fi) link in the popup and settings page.
 
 ## 2.1.0 — 2026-12-09
