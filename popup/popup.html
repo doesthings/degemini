@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DeGemini</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="row">
+    <div class="brand"><img src="../icons/icon48.png" alt="">DeGemini</div>
+    <label class="switch" title="Turn DeGemini on or off everywhere (Alt+Shift+G)">
+      <input type="checkbox" id="enabled" aria-label="DeGemini enabled">
+      <span></span>
+    </label>
+  </header>
+
+  <section class="card" id="status" aria-live="polite">
+    <p class="headline" id="headline">Checking this tab…</p>
+    <ul id="hidden-list"></ul>
+  </section>
+
+  <section class="card row" id="app-row" hidden>
+    <span id="app-label">Enabled on this app</span>
+    <label class="switch"><input type="checkbox" id="app-enabled" aria-labelledby="app-label"><span></span></label>
+  </section>
+
+  <div class="actions">
+    <button class="btn" id="peek" hidden title="Alt+Shift+P">Peek at Gemini</button>
+    <button class="btn" id="options">Settings</button>
+  </div>
+
+  <footer class="small muted">
+    <a id="report" href="https://github.com/doesthings/degemini/issues/new?template=missed-gemini-ui.yml" target="_blank" rel="noopener">Still seeing Gemini? Report it</a>
+  </footer>
+  <script src="../rules.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

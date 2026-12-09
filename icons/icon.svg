@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="30" fill="#16181d"/>
+  <!-- four-point AI sparkle -->
+  <path d="M64 22 C67 46 82 61 106 64 C82 67 67 82 64 106 C61 82 46 67 22 64 C46 61 61 46 64 22 Z" fill="#ffffff"/>
+  <!-- strike-through, with a gap cut out of the sparkle for legibility -->
+  <line x1="30" y1="98" x2="98" y2="30" stroke="#16181d" stroke-width="22" stroke-linecap="round"/>
+  <line x1="30" y1="98" x2="98" y2="30" stroke="#ff5a4e" stroke-width="11" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeGemini settings</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap row">
+      <div class="brand"><img src="../icons/icon48.png" alt="">DeGemini <span class="muted small" id="version"></span></div>
+      <label class="row master">
+        <span>Enabled everywhere</span>
+        <span class="switch"><input type="checkbox" id="enabled"><span></span></span>
+      </label>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="lede">Pick exactly which Gemini and AI features to hide. Changes apply instantly to every open Google tab.</p>
+
+    <section>
+      <h2>Apps</h2>
+      <div class="grid" id="apps"></div>
+    </section>
+
+    <section>
+      <div class="row section-head">
+        <h2>Features</h2>
+        <div class="row gap">
+          <button class="btn" id="all-on">Hide all</button>
+          <button class="btn" id="all-off">Show all</button>
+        </div>
+      </div>
+      <div id="features"></div>
+    </section>
+
+    <section>
+      <h2>Display</h2>
+      <div class="card">
+        <label class="row line">
+          <span><strong>How to remove things</strong><br><span class="muted small">Highlight mode outlines matches in red instead of hiding them. Handy for checking what DeGemini catches.</span></span>
+          <select id="mode">
+            <option value="hide">Hide completely</option>
+            <option value="highlight">Highlight only</option>
+          </select>
+        </label>
+        <label class="row line">
+          <span><strong>Badge count</strong><br><span class="muted small">Show how many AI features were hidden on the toolbar icon.</span></span>
+          <span class="switch"><input type="checkbox" id="showBadge"><span></span></span>
+        </label>
+        <div class="row line">
+          <span><strong>Keyboard shortcuts</strong><br><span class="muted small"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> on/off · <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> peek at Gemini on the current tab</span></span>
+          <button class="btn" id="shortcuts">Change</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Advanced</h2>
+      <div class="card">
+        <label class="block">
+          <strong>Extra button labels to hide</strong>
+          <span class="muted small">One per line. Any button, link or menu item whose label starts with this text is hidden, in any language. Example: <code>Ask Gemini</code></span>
+          <textarea id="customLabels" rows="4" spellcheck="false" placeholder="Ask Gemini&#10;Help me write"></textarea>
+        </label>
+        <label class="block">
+          <strong>Extra CSS selectors to hide</strong>
+          <span class="muted small">One per line, for power users. Invalid selectors are ignored. Lines starting with <code>//</code> are comments.</span>
+          <textarea id="customSelectors" rows="4" spellcheck="false" placeholder="div[aria-label=&quot;Gemini&quot;]"></textarea>
+        </label>
+        <p class="small muted" id="custom-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Backup</h2>
+      <div class="card row wrap-row">
+        <span class="muted small">Settings sync across your Firefox profile. You can also move them by hand.</span>
+        <div class="row gap">
+          <button class="btn" id="export">Export</button>
+          <label class="btn">Import<input type="file" id="import" accept="application/json" hidden></label>
+          <button class="btn" id="reset">Reset to defaults</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="about small muted">
+      <p><strong>Private by design.</strong> DeGemini runs entirely in your browser. It has no servers, no analytics and no network access. It only changes how Google pages look. It never reads or sends your documents, emails or searches.</p>
+      <p>Free and open source · <a href="https://github.com/doesthings/degemini" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/doesthings/degemini/issues/new?template=missed-gemini-ui.yml" target="_blank" rel="noopener">Report Gemini UI we missed</a></p>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="../rules.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

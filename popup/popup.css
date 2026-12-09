@@ -1,0 +1,12 @@
+body { width: 320px; padding: 14px; display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.headline { margin: 0; font-weight: 600; }
+.headline .count { color: var(--accent); }
+#hidden-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+#hidden-list:empty { display: none; }
+#hidden-list li { font-size: 12px; color: var(--muted); padding-left: 16px; position: relative; }
+#hidden-list li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+.actions { display: flex; gap: 8px; }
+.actions .btn { flex: 1; }
+footer { text-align: center; }
+footer a { text-decoration: underline; text-underline-offset: 2px; }
