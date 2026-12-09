@@ -4,7 +4,7 @@
 
 # DeGemini
 
-**Remove Gemini and AI Overviews from Google Search, Gmail, Docs, Sheets, Slides and Drive.**
+**Remove Gemini and AI Overviews from Google Search, Gmail, Docs, Sheets, Slides, Drive, Maps and YouTube.**
 
 A free, open-source extension for **Chrome and Firefox** that hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode, and leaves everything else exactly where it was.
 
@@ -33,12 +33,18 @@ A free, open-source extension for **Chrome and Firefox** that hides Gemini butto
 | **Google Slides** | The “Let’s start creating” Gemini dialog on new decks (closed for you) · “Create a slide” nudges · “Generate an image” |
 | **Google Drive** | “Ask Gemini” · “Catch me up” · “Suggest file names” · AI Overview search button |
 | **Calendar, Keep, Chat, Meet** | “Ask Gemini” button and Gemini side panel |
+| **Google Forms** | “Help me create a form” · Gemini side panel |
+| **Google Maps** | “Ask Maps” button and the “Make plans with Ask Maps” card |
+| **YouTube** | The Gemini “Ask” button under videos and its chat panel |
+| **Google Photos** | “Ask Photos” · “Help me edit” |
+
+Works on **all 187 Google Search domains** (google.com, google.co.uk, google.de, google.cat…), in **30+ interface languages**, signed in or out, on desktop and the mobile site, and inside embedded Google frames.
 
 Every line is a separate switch. Keep Gemini in Gmail but not in Docs, or hide AI Overviews but keep AI Mode — it’s up to you.
 
 ## Features
 
-- **One extension for all of Google.** Search, Gmail, Docs, Sheets, Slides, Drive, Calendar, Keep, Chat and Meet.
+- **One extension for all of Google.** Search, Gmail, Docs, Sheets, Slides, Forms, Drive, Calendar, Keep, Chat, Meet, Maps, Photos and YouTube.
 - **Per-app and per-feature switches**, plus a master switch.
 - **Peek**: show Gemini on the current tab for a moment, without turning anything off.
 - **Keyboard shortcuts**: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> turns DeGemini on or off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> peeks. Change them at `chrome://extensions/shortcuts` (Firefox: *about:addons* → ⚙ → Manage Extension Shortcuts).
@@ -69,6 +75,18 @@ The `.xpi` is signed by Mozilla, so it stays installed after a restart.
 ### Chrome Web Store / Firefox Add-ons
 
 Coming soon.
+
+## Troubleshooting
+
+**Gemini still shows up.** First reload the tab. If it is still there:
+
+- **Opera:** extensions can't touch Google search results until you allow it. Open `opera://extensions`, find DeGemini and switch on **Allow access to search page results**.
+- **Incognito / private windows:** Chrome: `chrome://extensions` → DeGemini → **Details** → **Allow in Incognito**. Firefox: *about:addons* → DeGemini → **Run in Private Windows** → Allow.
+- **Site access:** Chrome: `chrome://extensions` → DeGemini → **Details** → **Site access** must be **On all sites** (or at least the Google sites). Firefox: *about:addons* → DeGemini → **Permissions** → allow the Google sites. Firefox asks again after updates that add new sites.
+- **Is DeGemini on for this app?** Click the toolbar icon: the switch for the current site and the master switch must be on, and the badge shows how many things were hidden.
+- **Still there?** Google shows different people different designs. [Open an issue](https://github.com/doesthings/degemini/issues/new?template=missed-gemini-ui.yml) and include the [layout report](CONTRIBUTING.md#testing-across-google-layouts): it shows us your design without sharing anything private.
+
+Not supported (browser limits, not DeGemini's): the Gemini button in Chrome's own toolbar and address bar, Google's Android/iOS apps, and Safari.
 
 ## Privacy
 

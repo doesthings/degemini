@@ -1,4 +1,4 @@
-// DeGemini 2.1.2 layout probe. Paste into the browser console on a Google page.
+// DeGemini 2.2.0 layout probe. Paste into the browser console on a Google page.
 // Changes nothing; prints a report with no URLs, search terms or result text.
 /*
  * DeGemini rule catalogue.
@@ -35,13 +35,16 @@
     { id: 'slides', title: 'Google Slides' },
     { id: 'drive', title: 'Google Drive' },
     { id: 'calendar', title: 'Google Calendar' },
+    { id: 'forms', title: 'Google Forms' },
     { id: 'more', title: 'Keep, Chat & Meet' },
+    { id: 'maps', title: 'Google Maps' },
+    { id: 'youtube', title: 'YouTube' },
+    { id: 'photos', title: 'Google Photos' },
   ];
 
-  const WORKSPACE = ['gmail', 'docs', 'sheets', 'slides', 'drive', 'calendar', 'more'];
+  const WORKSPACE = ['gmail', 'docs', 'sheets', 'slides', 'drive', 'calendar', 'forms', 'more'];
   const EDITORS = ['docs', 'sheets', 'slides'];
 
-  // "AI Overview" heading in the most common Google UI languages.
   /**
    * Turn a list of names into one anchored, case-insensitive regex that
    * tolerates any mix of spaces, hyphens (incl. Unicode dashes) and
@@ -111,7 +114,7 @@
     },
     {
       id: 'writingTools',
-      apps: ['gmail', ...EDITORS],
+      apps: ['gmail', ...EDITORS, 'forms'],
       title: '"Help me write", "Refine", "Polish" and Gemini suggestion items',
       selectors: [],
       labels: [
@@ -224,6 +227,33 @@
       selectors: ['a[href*="udm=50"]'],
       labels: [AI_MODE, /^dive deeper in ai mode\b/i],
     },
+    // ── Maps, YouTube, Photos ───────────────────────────────────────────
+    {
+      id: 'mapsAi',
+      apps: ['maps'],
+      title: '"Ask Maps" (Gemini in Maps) button and promo card',
+      selectors: [],
+      labels: [/^ask maps$/i],
+      blocks: [{ card: /\bwith ask maps\b|^ask maps$/i }],
+    },
+    {
+      id: 'youtubeAsk',
+      apps: ['youtube'],
+      title: '"Ask" (Gemini) button under videos and its chat panel',
+      selectors: [
+        'button-view-model.you-chat-entrypoint-button',
+        '.you-chat-entrypoint-button',
+        'ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"]',
+      ],
+      labels: [],
+    },
+    {
+      id: 'photosAi',
+      apps: ['photos'],
+      title: '"Ask Photos" (Gemini search) and AI editing suggestions',
+      selectors: [],
+      labels: [/^ask photos\b/i, /^help me edit\b/i],
+    },
     {
       id: 'webOnly',
       apps: ['search'],
@@ -310,7 +340,8 @@
     '[role="main"] table',
   ].join(',');
 
-  const SEARCH_HOST = /^www\.google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+  // Every domain in https://www.google.com/supported_domains (google.cat included).
+  const SEARCH_HOST = /^(www\.)?google\.([a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/;
 
   const SEPARATOR = '.goog-menuseparator, .apps-hoverable-menu-separator-container, [role="separator"]';
   const MENU = '.goog-menu, [role="menu"]';
@@ -323,6 +354,8 @@
     return String(s || '')
       .normalize('NFKC')
       .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+      // Icon-font glyphs (Private Use Area), e.g. Maps' "\uf628Ask Maps".
+      .replace(/[\ue000-\uf8ff]|[\u{f0000}-\u{10fffd}]/gu, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -332,7 +365,10 @@
     let u;
     try { u = new URL(url); } catch (_) { return null; }
     const h = u.hostname;
-    if (SEARCH_HOST.test(h)) return 'search';
+    if (SEARCH_HOST.test(h)) return u.pathname.startsWith('/maps') ? 'maps' : 'search';
+    if (h === 'maps.google.com') return 'maps';
+    if (h === 'www.youtube.com' || h === 'm.youtube.com') return 'youtube';
+    if (h === 'photos.google.com') return 'photos';
     if (h === 'mail.google.com') return 'gmail';
     if (h === 'drive.google.com') return 'drive';
     if (h === 'calendar.google.com') return 'calendar';
@@ -341,6 +377,7 @@
     if (u.pathname.startsWith('/document')) return 'docs';
     if (u.pathname.startsWith('/spreadsheets')) return 'sheets';
     if (u.pathname.startsWith('/presentation')) return 'slides';
+    if (u.pathname.startsWith('/forms')) return 'forms';
     return null;
   }
 
@@ -348,13 +385,30 @@
    * Visible label of a control, normalised: whitespace collapsed and any
    * quoted user text removed (e.g. `Define "my Gemini notes"`).
    */
+  // Icon elements whose text is a ligature name ("spark", "auto_awesome"),
+  // not part of the label.
+  const ICON = '[aria-hidden="true"], .material-icons, .material-icons-extended, [class*="material-symbols"], .google-symbols, .google-material-icons, svg';
+
+  /** Text of `el` without the text of icon elements inside it. */
+  function visibleText(el) {
+    if (!el.ownerDocument || !el.querySelector || !el.querySelector(ICON)) return el.textContent || '';
+    let out = '';
+    const walker = el.ownerDocument.createTreeWalker(el, 4 /* SHOW_TEXT */);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const p = t.parentElement;
+      if (p && p !== el && p.closest(ICON) && el.contains(p.closest(ICON))) continue;
+      out += t.nodeValue + ' ';
+    }
+    return out;
+  }
+
   function labelOf(el) {
     const labelNode = el.querySelector && el.querySelector('.goog-menuitem-label');
     const raw =
       el.getAttribute('aria-label') ||
       (labelNode && labelNode.textContent) ||
       el.getAttribute('data-tooltip') ||
-      el.textContent ||
+      visibleText(el) ||
       '';
     return norm(raw)
       .replace(/(['"‘“]).*?(['"’”…]|$)/g, '')
@@ -606,6 +660,7 @@
         if (!rule.blocks) continue;
         for (const b of rule.blocks) {
           let got = false;
+          if (b.card) { cardBlocks(rule, b); continue; }
           const anchorSel = (b.anchors || []).join(',');
           const take = (el) => {
             if (el.closest(`[${ATTR}]`)) { got = true; return; }
@@ -645,6 +700,26 @@
 
       tidySeparators(doc, win);
       report();
+    }
+
+    /**
+     * Promo cards ("Make plans with Ask Maps"): from a heading matching
+     * b.card, climb to the smallest ancestor that also holds a control
+     * matching one of the rule's labels, and hide that whole card.
+     */
+    function cardBlocks(rule, b) {
+      for (const h of doc.querySelectorAll(HEADING)) {
+        const t = norm(h.textContent);
+        if (t.length > 80 || !b.card.test(t) || h.closest(`[${ATTR}]`) || h.closest(USER_CONTENT) || h.closest('a[href]')) continue;
+        let n = h;
+        for (let i = 0; i < 10 && n && n !== doc.body; i++, n = n.parentElement) {
+          // A promo card is small and has one heading; give up rather than
+          // swallow a panel that happens to contain the button elsewhere.
+          if (n !== h && ([...n.querySelectorAll(HEADING)].some((x) => x !== h && !h.contains(x)) || norm(n.textContent).length > 400)) break;
+          const hit = [...n.querySelectorAll(CONTROLS)].some((c) => matchLabel(labelOf(c), [rule]));
+          if (hit) { mark(n, rule.id); break; }
+        }
+      }
     }
 
     function schedule() {
@@ -701,7 +776,7 @@
   }
 
   const api = {
-    createEngine, detectApp, labelOf, matchLabel, activeRules, buildCss, blockFor, norm,
+    createEngine, detectApp, labelOf, visibleText, matchLabel, activeRules, buildCss, blockFor, norm,
     CONTROLS, USER_CONTENT, HEADING,
     parseCustomSelectors, customLabelRule, ON_CLASS, ATTR, RULE_ATTR,
   };
@@ -731,7 +806,7 @@
   const path = (e, stop) => { const out = []; for (let n = e; n && n !== stop && n !== doc.body; n = n.parentElement) out.push(tag(n)); return out.reverse(); };
 
   const report = {
-    degemini: '2.1.2',
+    degemini: '2.2.0',
     app,
     lang: doc.documentElement.lang,
     width: innerWidth,

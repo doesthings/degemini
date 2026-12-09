@@ -33,13 +33,16 @@
     { id: 'slides', title: 'Google Slides' },
     { id: 'drive', title: 'Google Drive' },
     { id: 'calendar', title: 'Google Calendar' },
+    { id: 'forms', title: 'Google Forms' },
     { id: 'more', title: 'Keep, Chat & Meet' },
+    { id: 'maps', title: 'Google Maps' },
+    { id: 'youtube', title: 'YouTube' },
+    { id: 'photos', title: 'Google Photos' },
   ];
 
-  const WORKSPACE = ['gmail', 'docs', 'sheets', 'slides', 'drive', 'calendar', 'more'];
+  const WORKSPACE = ['gmail', 'docs', 'sheets', 'slides', 'drive', 'calendar', 'forms', 'more'];
   const EDITORS = ['docs', 'sheets', 'slides'];
 
-  // "AI Overview" heading in the most common Google UI languages.
   /**
    * Turn a list of names into one anchored, case-insensitive regex that
    * tolerates any mix of spaces, hyphens (incl. Unicode dashes) and
@@ -109,7 +112,7 @@
     },
     {
       id: 'writingTools',
-      apps: ['gmail', ...EDITORS],
+      apps: ['gmail', ...EDITORS, 'forms'],
       title: '"Help me write", "Refine", "Polish" and Gemini suggestion items',
       selectors: [],
       labels: [
@@ -221,6 +224,33 @@
       title: '"AI Mode" tab and buttons',
       selectors: ['a[href*="udm=50"]'],
       labels: [AI_MODE, /^dive deeper in ai mode\b/i],
+    },
+    // ── Maps, YouTube, Photos ───────────────────────────────────────────
+    {
+      id: 'mapsAi',
+      apps: ['maps'],
+      title: '"Ask Maps" (Gemini in Maps) button and promo card',
+      selectors: [],
+      labels: [/^ask maps$/i],
+      blocks: [{ card: /\bwith ask maps\b|^ask maps$/i }],
+    },
+    {
+      id: 'youtubeAsk',
+      apps: ['youtube'],
+      title: '"Ask" (Gemini) button under videos and its chat panel',
+      selectors: [
+        'button-view-model.you-chat-entrypoint-button',
+        '.you-chat-entrypoint-button',
+        'ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"]',
+      ],
+      labels: [],
+    },
+    {
+      id: 'photosAi',
+      apps: ['photos'],
+      title: '"Ask Photos" (Gemini search) and AI editing suggestions',
+      selectors: [],
+      labels: [/^ask photos\b/i, /^help me edit\b/i],
     },
     {
       id: 'webOnly',

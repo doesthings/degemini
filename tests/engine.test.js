@@ -52,8 +52,14 @@ test('detectApp maps every supported URL', () => {
   assert.equal(Core.detectApp('https://www.google.com.au/'), 'search');
   assert.equal(Core.detectApp('https://calendar.google.com/calendar/r'), 'calendar');
   assert.equal(Core.detectApp('https://keep.google.com/'), 'more');
-  assert.equal(Core.detectApp('https://docs.google.com/forms/d/x'), null);
-  assert.equal(Core.detectApp('https://www.youtube.com/'), null);
+  assert.equal(Core.detectApp('https://docs.google.com/forms/d/x/edit'), 'forms');
+  assert.equal(Core.detectApp('https://www.youtube.com/watch?v=x'), 'youtube');
+  assert.equal(Core.detectApp('https://m.youtube.com/'), 'youtube');
+  assert.equal(Core.detectApp('https://www.google.com/maps/@1,2,3z'), 'maps');
+  assert.equal(Core.detectApp('https://www.google.de/maps/place/x'), 'maps');
+  assert.equal(Core.detectApp('https://photos.google.com/'), 'photos');
+  assert.equal(Core.detectApp('https://www.google.cat/search?q=x'), 'search');
+  assert.equal(Core.detectApp('https://music.youtube.com/'), null);
   assert.equal(Core.detectApp('not a url'), null);
 });
 
@@ -362,6 +368,58 @@ test('labelOf normalises odd Unicode (NBSP, zero-width, non-breaking hyphen)', (
   for (const t of ['AI Overview', 'AI-overzicht', 'Übersicht mit KI', 'Aperçu IA', 'AI による概要', 'תקציר מ-AI']) {
     assert.ok(Rules.AI_OVERVIEW.test(Core.norm(t)), t);
   }
+});
+
+test('labelOf ignores icon-font glyphs and icon ligature text', () => {
+  const { window } = setup(SEARCH, '');
+  const d = window.document;
+  const b1 = d.createElement('button'); b1.textContent = '\uf628Ask Maps';
+  assert.equal(Core.labelOf(b1), 'Ask Maps');
+  const b2 = d.createElement('button');
+  b2.innerHTML = '<i class="google-symbols" aria-hidden="true">spark</i><span>Ask Gemini</span>';
+  assert.equal(Core.labelOf(b2), 'Ask Gemini');
+  const b3 = d.createElement('button');
+  b3.innerHTML = '<span class="material-symbols-outlined">auto_awesome</span>Help me write';
+  assert.equal(Core.labelOf(b3), 'Help me write');
+});
+
+test('Maps: hides the Ask Maps promo card and rail button (icon glyph in label), keeps places', () => {
+  const { $, hidden } = setup('https://www.google.com/maps/@32.08,34.78,14z', `
+    <div class="rail"><div class="rail-item"><button class="ask-rail">\uf628Ask Maps</button></div>
+      <div class="rail-item2"><button class="saved">\uf1c4Saved</button></div></div>
+    <div class="panel">
+      <div class="recent"><div role="heading">Ask Maps Café</div><a href="/maps/place/x">Ask Maps Café, Haifa</a></div>
+      <div class="card"><div><h1>Make plans with Ask Maps New!</h1></div>
+        <button>Road trip itinerary with hikes</button><button class="ask-card">\uf628Ask Maps</button><button aria-label="Close">×</button></div>
+      <div class="traffic"><h2>Tel Aviv-Yafo</h2><p>Heavy traffic in this area</p></div>
+    </div>`);
+  assert.ok(hidden('.ask-rail'));
+  assert.equal($('.card').getAttribute(Core.ATTR), 'hidden');
+  assert.ok(!hidden('.saved'));
+  assert.ok(!hidden('.traffic'));
+  assert.ok(!hidden('.recent'), 'a place called "Ask Maps Café" is not the feature');
+  assert.ok(!hidden('.panel'), 'the side panel itself stays');
+});
+
+test('YouTube: hides the Ask (Gemini) button and chat panel, never video titles', () => {
+  const { hidden } = setup('https://www.youtube.com/watch?v=jNQXAC9IVRw', `
+    <yt-player-quick-action-buttons><button-view-model class="ytSpecButtonViewModelHost you-chat-entrypoint-button"><button aria-label="Ask">Ask</button></button-view-model>
+      <button-view-model class="ytSpecButtonViewModelHost share"><button aria-label="Share">Share</button></button-view-model></yt-player-quick-action-buttons>
+    <ytd-engagement-panel-section-list-renderer target-id="PAyouchat" class="chat"></ytd-engagement-panel-section-list-renderer>
+    <ytd-engagement-panel-section-list-renderer target-id="engagement-panel-comments-section" class="comments"></ytd-engagement-panel-section-list-renderer>
+    <yt-lockup-view-model class="rec"><h3 title="Ask Gemini anything: AI explained"><a href="/watch?v=y">Ask Gemini anything: AI explained</a></h3></yt-lockup-view-model>`);
+  assert.ok(hidden('.you-chat-entrypoint-button'));
+  assert.ok(hidden('.chat'));
+  assert.ok(!hidden('.share'));
+  assert.ok(!hidden('.comments'));
+  assert.ok(!hidden('.rec'));
+});
+
+test('Forms: hides Help me create a form', () => {
+  const { hidden } = setup('https://docs.google.com/forms/d/x/edit', `
+    <div role="toolbar"><div role="button" class="hmc">Help me create a form</div><div role="button" class="preview">Preview</div></div>`);
+  assert.ok(hidden('.hmc'));
+  assert.ok(!hidden('.preview'));
 });
 
 test('settings: app and feature toggles turn rules off', () => {

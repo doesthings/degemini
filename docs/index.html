@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeGemini – Remove Gemini &amp; AI Overviews from Google (free extension)</title>
-<meta name="description" content="Free, open-source Chrome and Firefox extension that hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode in Google Search, Gmail, Docs, Sheets, Slides and Drive. No tracking.">
+<meta name="description" content="Free, open-source Chrome and Firefox extension that hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode in Google Search, Gmail, Docs, Sheets, Slides, Drive, Maps and YouTube. No tracking.">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="keywords" content="remove Gemini from Google Docs, turn off Gemini Gmail, hide AI Overviews, disable AI Mode Google Search, remove Help me write, Gemini blocker Chrome extension, Gemini blocker Firefox add-on">
@@ -18,7 +18,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DeGemini">
 <meta property="og:title" content="DeGemini – Remove Gemini & AI Overviews from Google">
-<meta property="og:description" content="Hide Gemini in Google Search, Gmail, Docs, Sheets, Slides and Drive. Free, open source, no tracking.">
+<meta property="og:description" content="Hide Gemini in Google Search, Gmail, Docs, Drive, Maps and YouTube. Free, open source, no tracking.">
 <meta property="og:url" content="https://doesthings.github.io/degemini/">
 <meta property="og:image" content="https://doesthings.github.io/degemini/og.png">
 <meta property="og:image:width" content="1200">
@@ -26,7 +26,7 @@
 <meta property="og:image:alt" content="DeGemini logo: a sparkle struck through, beside the words Remove Gemini from Google.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DeGemini – Remove Gemini & AI Overviews from Google">
-<meta name="twitter:description" content="Hide Gemini in Google Search, Gmail, Docs, Sheets, Slides and Drive. Free and open source.">
+<meta name="twitter:description" content="Hide Gemini in Google Search, Gmail, Docs, Drive, Maps and YouTube. Free and open source.">
 <meta name="twitter:image" content="https://doesthings.github.io/degemini/og.png">
 
 <script type="application/ld+json">
@@ -184,6 +184,8 @@
   .block { min-height: 100vh; padding: clamp(72px, 10vw, 112px) 0; border-top: 1px solid var(--line); }
   .block .head { margin-bottom: clamp(32px, 5vw, 56px); }
   .apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .apps .wide { grid-column: 1 / -1; }
+  .apps .wide ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .card { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; transition: transform .2s ease, border-color .2s; }
   .card:hover { transform: translateY(-2px); border-color: #3d4250; }
   .card h3 { font-size: 21px; display: flex; align-items: center; gap: 10px; }
@@ -258,6 +260,7 @@
   @media (max-width: 620px) {
     :root { --gutter: 16px; }
     .apps, .steps, .stats { grid-template-columns: 1fr; }
+    .apps .wide ul { grid-template-columns: 1fr; }
     .hero .actions .btn, .close .actions .btn { width: 100%; }
     .menus { padding-left: 12px; overflow: hidden; }
     .menus span:nth-child(n+6):not(.gem) { display: none; }
@@ -295,7 +298,7 @@
         <div>
           <p class="eyebrow">Free for Chrome &amp; Firefox · open source</p>
           <h1>Remove Gemini from Google <em>Docs, Gmail &amp; Search</em></h1>
-          <p class="lead">DeGemini hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode across 8 Google apps, and leaves everything else exactly where it was.</p>
+          <p class="lead">DeGemini hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode across 12 Google apps, and leaves everything else exactly where it was.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/doesthings/degemini/releases/latest">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>
@@ -307,7 +310,7 @@
             </a>
           </div>
           <ul class="facts">
-            <li>12 AI features</li><li>8 Google apps</li><li>0 network requests</li>
+            <li>15 AI features</li><li>12 Google apps</li><li>0 network requests</li>
           </ul>
         </div>
         <div>
@@ -355,7 +358,9 @@
         <article class="card" style="--c:#fbbc04"><h3><span class="dot"></span>Google Slides</h3>
           <ul><li>“Let’s start creating” dialog on new decks</li><li>Create a slide nudges</li><li>Generate an image buttons</li></ul></article>
         <article class="card" style="--c:#1e8e5a"><h3><span class="dot"></span>Drive, Calendar &amp; more</h3>
-          <ul><li>Ask Gemini and Catch me up in Drive</li><li>Suggest file names, AI Overview search</li><li>Gemini panels in Calendar, Keep, Chat, Meet</li></ul></article>
+          <ul><li>Ask Gemini and Catch me up in Drive</li><li>Help me create a form in Forms</li><li>Gemini panels in Calendar, Keep, Chat, Meet</li></ul></article>
+        <article class="card wide" style="--c:#ff0033"><h3><span class="dot"></span>Maps, YouTube &amp; Photos</h3>
+          <ul><li>Ask Maps button and promo card</li><li>The Gemini Ask button under YouTube videos</li><li>Ask Photos and Help me edit</li></ul></article>
       </div>
     </div>
   </section>

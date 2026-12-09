@@ -10,10 +10,13 @@
   // Only run on supported Google apps.
   const app = detectApp(location.href);
   if (!app) return;
+  // DeGemini also runs inside frames (some Google UI lives in iframes), but
+  // only the top page reports to the badge and answers the popup.
+  const isTop = window === window.top;
 
   // Optional: force Google Search's classic "Web" results (udm=14).
   function maybeForceWebResults(settings) {
-    if (app !== 'search' || !settings.enabled || settings.apps.search === false) return false;
+    if (!isTop || app !== 'search' || !settings.enabled || settings.apps.search === false) return false;
     if (!settings.features.webOnly) return false;
     const u = new URL(location.href);
     if (u.pathname !== '/search' || u.searchParams.has('udm') || u.searchParams.has('tbm')) return false;
@@ -27,6 +30,7 @@
     window,
     url: location.href,
     onChange(status) {
+      if (!isTop) return;
       try {
         chrome.runtime.sendMessage({ type: 'degemini:status', status }).catch(() => {});
       } catch (_) { /* extension reloaded; ignore */ }
@@ -50,10 +54,11 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (!msg || typeof msg.type !== 'string') return;
-    if (msg.type === 'degemini:get-status') reply(engine.status());
+    if (msg.type === 'degemini:get-status' && isTop) reply(engine.status());
     if (msg.type === 'degemini:peek') {
+      // Frames follow the top page's peek state, so the whole tab peeks together.
       engine.setPeek(msg.value === undefined ? !engine.isPeeking() : msg.value);
-      reply(engine.status());
+      if (isTop) reply(engine.status());
     }
   });
 

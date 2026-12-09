@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2026-12-10
+
+- **All 187 Google Search domains** (from Google's own list; `npm run domains` refreshes it). Previously 58; google.cat and many others were missed.
+- **New apps:** Google Maps (“Ask Maps” button and promo card), YouTube (the Gemini “Ask” button and chat panel), Google Photos (“Ask Photos”, “Help me edit”) and Google Forms (“Help me create a form”, Gemini panel). Each has its own switch.
+- **Runs inside embedded Google frames** too; only the top page reports to the badge and popup.
+- **Icon-proof labels:** icon-font glyphs and icon ligature text (“spark”, “auto_awesome”) no longer stop a button's label from matching.
+- **Firefox for Android** (142+) declared as supported.
+- README troubleshooting for Opera's search-page setting, incognito/private windows and site access.
+
 ## 2.1.2 — 2026-12-10
 
 Tested against Google Search designs in English, Dutch, German, French, Japanese and Hebrew, signed in and signed out, on desktop and the mobile site.

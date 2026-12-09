@@ -10,6 +10,14 @@ const SRC = path.join(__dirname, '..', 'src');
 const appIds = new Set(APPS.map((a) => a.id));
 const { document } = new JSDOM('').window;
 
+test('every Google Search domain in the manifest is recognised as Search', () => {
+  const Core = require('../src/core.js');
+  const m = require('../src/manifest.json');
+  const hosts = m.content_scripts.flatMap((c) => c.matches).filter((x) => x.includes('://www.google.'));
+  assert.ok(hosts.length >= 150, `only ${hosts.length} search domains`);
+  for (const h of hosts) assert.equal(Core.detectApp(h.replace('/*', '/search?q=x')), 'search', h);
+});
+
 test('rule ids are unique and apps are known', () => {
   const ids = new Set();
   for (const r of RULES) {
