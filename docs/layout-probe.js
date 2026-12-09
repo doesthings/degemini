@@ -769,14 +769,15 @@
         leftoverHeadings: heads.filter((h) => !inBlock(h)).length,
       });
     }
-    // Possible misses: AI-looking short texts that no rule covers.
-    if (Object.keys(r.selectors).length || r.labels.length || r.blocks.some((x) => x.anchors || x.headings.length)) report.rules[rule.id] = r;
+      if (Object.keys(r.selectors).length || r.labels.length || r.blocks.some((x) => x.anchors || x.headings.length)) report.rules[rule.id] = r;
   }
 
+  // Possible misses: visible AI-looking short texts that no rule covers.
   const AIish = /\b(AI|KI|IA|Gemini|ИИ|ШІ)\b|AI\s?(モード|による)|תקציר מ-AI/;
   const hints = new Set();
   for (const el of doc.querySelectorAll(Core.CONTROLS + ',' + Core.HEADING)) {
-    if (el.closest(Core.USER_CONTENT) || el.closest('[data-degemini]')) continue;
+    // Only what is actually on screen: hidden or collapsed UI isn't a miss.
+    if (!vis(el) || el.closest(Core.USER_CONTENT) || el.closest('[data-degemini]')) continue;
     const t = Core.norm(el.getAttribute('aria-label') || el.textContent);
     if (t.length <= 40 && AIish.test(t)) hints.add(t + ' ← ' + tag(el));
     if (hints.size >= 15) break;
