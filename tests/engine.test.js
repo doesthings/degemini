@@ -1,0 +1,298 @@
+// Engine tests. Fixtures are trimmed copies of real Google markup captured
+// from Docs, Sheets, Slides, Drive, Gmail and Search (December 2026).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { JSDOM } = require('jsdom');
+
+const Rules = require('../src/rules.js');
+const Core = require('../src/core.js');
+
+function setup(url, body, settings) {
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>${body}</body></html>`, { url });
+  const { window } = dom;
+  const changes = [];
+  const engine = Core.createEngine({
+    document: window.document,
+    window,
+    url,
+    onChange: (s) => changes.push(s),
+  });
+  engine.start(settings || Rules.withDefaults(null));
+  const $ = (sel) => window.document.querySelector(sel);
+  // Hidden either by a data attribute (label/block rules) or by our CSS (selector rules).
+  const hidden = (sel) => {
+    const el = $(sel);
+    assert.ok(el, `fixture is missing ${sel}`);
+    if (el.closest(`[${Core.ATTR}="hidden"]`)) return true;
+    const css = window.document.getElementById('degemini-style').textContent;
+    return css
+      .split('\n')
+      .map((l) => l.replace(/^html\.degemini-on /, '').replace(/ \{.*$/, ''))
+      .filter((s) => !s.startsWith('['))
+      .some((s) => { try { return !!el.closest(s); } catch (_) { return false; } });
+  };
+  return { window, engine, changes, $, hidden };
+}
+
+const DOC = 'https://docs.google.com/document/d/abc/edit';
+const SHEET = 'https://docs.google.com/spreadsheets/d/abc/edit';
+const SLIDES = 'https://docs.google.com/presentation/d/abc/edit';
+const DRIVE = 'https://drive.google.com/drive/my-drive';
+const GMAIL = 'https://mail.google.com/mail/u/0/#inbox';
+const SEARCH = 'https://www.google.com/search?q=how+do+volcanoes+form';
+
+test('detectApp maps every supported URL', () => {
+  assert.equal(Core.detectApp(DOC), 'docs');
+  assert.equal(Core.detectApp(SHEET), 'sheets');
+  assert.equal(Core.detectApp(SLIDES), 'slides');
+  assert.equal(Core.detectApp(DRIVE), 'drive');
+  assert.equal(Core.detectApp(GMAIL), 'gmail');
+  assert.equal(Core.detectApp(SEARCH), 'search');
+  assert.equal(Core.detectApp('https://www.google.co.uk/search?q=x'), 'search');
+  assert.equal(Core.detectApp('https://www.google.com.au/'), 'search');
+  assert.equal(Core.detectApp('https://calendar.google.com/calendar/r'), 'calendar');
+  assert.equal(Core.detectApp('https://keep.google.com/'), 'more');
+  assert.equal(Core.detectApp('https://docs.google.com/forms/d/x'), null);
+  assert.equal(Core.detectApp('https://www.youtube.com/'), null);
+  assert.equal(Core.detectApp('not a url'), null);
+});
+
+test('labelOf normalises Docs menu labels', () => {
+  const { window } = new JSDOM('');
+  const mk = (html) => {
+    const d = window.document.createElement('div');
+    d.innerHTML = html;
+    return d.firstElementChild;
+  };
+  assert.equal(Core.labelOf(mk('<div class="goog-menuitem">Gemini(2)</div>')), 'Gemini');
+  assert.equal(Core.labelOf(mk('<div class="goog-menuitem"><span class="goog-menuitem-label">Help me write</span>New</div>')), 'Help me write');
+  assert.equal(Core.labelOf(mk('<div>Define \'Testing the Gemini …\'Ctrl+Shift+Y</div>')), 'Define');
+  assert.equal(Core.labelOf(mk('<button aria-label="Ask Gemini"></button>')), 'Ask Gemini');
+});
+
+test('Docs: hides the Gemini menu, sparkle button, prompt bar and menu items', () => {
+  const { hidden, engine } = setup(DOC, `
+    <div id="docs-menubar">
+      <div id="docs-file-menu" class="menu-button goog-control" role="menuitem">File</div>
+      <div id="docs-gemini-menu" class="menu-button goog-control" role="menuitem">Gemini</div>
+    </div>
+    <button class="ask" aria-label="Ask Gemini"></button>
+    <button class="share" aria-label="Share"></button>
+    <div class="kixWizBarkickWrapper WithHideTransition"><div class="appsElementsPromptBoxRoot">
+      <div class="appsElementsRichTextInputContentEditable" aria-label="Write with Gemini"></div></div></div>
+    <div class="goog-menu" role="menu">
+      <div class="goog-menuitem cut" role="menuitem"><span class="goog-menuitem-label">Cut</span></div>
+      <div class="apps-hoverable-menu-separator-container s1"></div>
+      <div class="goog-menuitem refine" role="menuitem"><span class="goog-menuitem-label">Refine the selected text</span>New</div>
+      <div class="apps-hoverable-menu-separator-container s2"></div>
+      <div class="goog-menuitem define" role="menuitem"><span class="goog-menuitem-label">Define 'my Gemini notes'</span></div>
+      <div class="goog-menuitem accept" role="menuitem">Accept Gemini suggestionCtrl+Enter</div>
+    </div>`);
+  assert.ok(hidden('#docs-gemini-menu'));
+  assert.ok(hidden('button.ask'));
+  assert.ok(hidden('.kixWizBarkickWrapper'));
+  assert.ok(hidden('.refine'));
+  assert.ok(hidden('.accept'));
+  assert.ok(!hidden('#docs-file-menu'));
+  assert.ok(!hidden('button.share'));
+  assert.ok(!hidden('.cut'));
+  assert.ok(!hidden('.define'), 'quoted user text containing "Gemini" must not trigger');
+  const st = engine.status();
+  for (const id of ['geminiMenu', 'sidePanel', 'promptBar', 'writingTools']) assert.ok(st.hidden.includes(id), id);
+});
+
+test('Docs: collapses the double separator left after removing a menu item', () => {
+  const { $ } = setup(DOC, `
+    <div class="goog-menu" role="menu">
+      <div class="goog-menuitem" role="menuitem">Cut</div>
+      <div class="apps-hoverable-menu-separator-container s1"></div>
+      <div class="goog-menuitem" role="menuitem">Refine the selected text</div>
+      <div class="apps-hoverable-menu-separator-container s2"></div>
+      <div class="goog-menuitem" role="menuitem">Comment</div>
+    </div>`);
+  const marked = [$('.s1'), $('.s2')].filter((s) => s.getAttribute(Core.ATTR) === 'sep');
+  assert.equal(marked.length, 1, 'exactly one of the two adjacent separators is collapsed');
+});
+
+test('Docs: never touches the document canvas', () => {
+  const { hidden } = setup(DOC, `
+    <div class="kix-appview-editor"><div class="kix-page">
+      <button class="in-doc">Ask Gemini</button>
+    </div></div>`);
+  assert.ok(!hidden('.in-doc'));
+});
+
+test('Sheets: hides Summarize this data, =AI() suggestion and Help me create a table', () => {
+  const { hidden } = setup(SHEET, `
+    <div id="formula-bar-container">
+      <div class="FormulaBarContainerGeminiSummarizeButton goog-button-disabled" role="button">
+        <div class="FormulaBarContainerGeminiButtonLabel">Summarize this data</div></div></div>
+    <div id="t-formula-menu" class="goog-menu" role="menu">
+      <div class="goog-menuitem waffle-insert-function-row ai-standard-menu-item" role="menuitem">AI</div>
+      <div class="goog-menuitem sum" role="menuitem">SUM</div></div>
+    <div class="docs-tiled-sidebar"><div class="docs-tiled-sidebar-content">
+      <div class="docs-gm3-filled-button building-blocks-sidekick-entrypoint-button" role="button">
+        <div>Help me create a table</div></div></div></div>
+    <div id="waffle-grid-container"><div role="button" class="cell-btn">Gemini</div></div>`);
+  assert.ok(hidden('.FormulaBarContainerGeminiSummarizeButton'));
+  assert.ok(hidden('.ai-standard-menu-item'));
+  assert.ok(hidden('.building-blocks-sidekick-entrypoint-button'));
+  assert.ok(!hidden('.sum'));
+  assert.ok(!hidden('.cell-btn'), 'spreadsheet grid is user content');
+});
+
+test('Slides: auto-closes the Gemini start dialog and hides nudges', () => {
+  const { window, hidden, engine } = setup(SLIDES, `
+    <div class="goog-modalpopup getting-started-dialog-gemini" role="dialog">
+      <button class="getting-started-dialog-close" aria-label="Close"></button></div>
+    <div id="canvas-nudge-surface"><div class="appsElementsGenerativeAiNudgeButtonNudgeRoot">
+      <div class="appsElementsGenerativeAiNudgeButtonNudgeMainButton" role="button">Create a slide</div></div></div>
+    <button class="gen" aria-label="Generate an image"></button>
+    <button class="theme" aria-label="Theme"></button>`);
+  // The click happened during start(); re-check via the rule list.
+  assert.ok(engine.status().hidden.includes('startDialog'));
+  assert.ok(hidden('#canvas-nudge-surface'));
+  assert.ok(hidden('button.gen'));
+  assert.ok(!hidden('button.theme'));
+  void window;
+});
+
+test('Slides: close button is clicked once, not repeatedly', () => {
+  const dom = new JSDOM(`<body><div class="getting-started-dialog-gemini"><button class="getting-started-dialog-close"></button></div></body>`, { url: SLIDES });
+  let clicks = 0;
+  dom.window.document.querySelector('button').addEventListener('click', () => clicks++);
+  const engine = Core.createEngine({ document: dom.window.document, window: dom.window, url: SLIDES });
+  engine.start(Rules.withDefaults(null));
+  engine.scan();
+  engine.scan();
+  assert.equal(clicks, 1);
+});
+
+test('Drive: hides Ask Gemini chip but never a folder named "Gemini Gems"', () => {
+  const { hidden, $ } = setup(DRIVE, `
+    <div class="chips">
+      <span class="chip-wrap"><span class="inner"><button class="chip-btn"><span>Ask Gemini</span></button></span></span>
+      <span class="chip-wrap2"><button class="filter">Type</button></span>
+      <div role="button" class="catch" aria-label="Catch me up"></div>
+    </div>
+    <div role="grid"><div role="row" data-id="folder1">
+      <div aria-label="Gemini Gems Folder" role="button" class="folder">Gemini Gems</div></div></div>`);
+  assert.ok(hidden('.chip-btn'));
+  assert.ok($('.chip-wrap').hasAttribute(Core.ATTR), 'the whole chip wrapper is removed, not just the button');
+  assert.ok(hidden('.catch'));
+  assert.ok(!hidden('.filter'));
+  assert.ok(!hidden('.folder'), 'user files must never be hidden');
+});
+
+test('Gmail: hides Help me write and Summarize this email, not email rows', () => {
+  const { hidden } = setup(GMAIL, `
+    <div role="dialog" class="compose">
+      <div role="button" class="hmw" aria-label="Help me write"></div>
+      <div role="button" class="send">Send</div></div>
+    <button class="sum">Summarize this email</button>
+    <div role="main"><table role="grid"><tr role="row">
+      <td><span role="link" class="row-link">Ask Gemini about pricing</span></td></tr></table></div>
+    <div class="a3s"><a href="https://gemini.google.com" class="body-link">Ask Gemini</a></div>`);
+  assert.ok(hidden('.hmw'));
+  assert.ok(hidden('.sum'));
+  assert.ok(!hidden('.send'));
+  assert.ok(!hidden('.row-link'), 'email list is user content');
+  assert.ok(!hidden('.body-link'), 'email body is user content');
+});
+
+test('Search: hides AI Overview (selector) and the AI Mode tab, keeps results', () => {
+  const { hidden } = setup(SEARCH, `
+    <div class="tabs"><span class="tab"><a href="/search?q=x&udm=50" class="aimode">AI Mode</a></span>
+      <span class="tab2"><a href="/search?q=x" class="all">All</a></span></div>
+    <div id="center_col">
+      <div id="Odp5De"><div jscontroller="EYwa3d" class="aio"><div>AI Overview</div><p>Volcanoes form…</p></div></div>
+      <div id="rso"><div class="g result"><a href="https://example.com"><h3>AI Overview of volcanoes</h3></a></div></div>
+    </div>`);
+  assert.ok(hidden('.aio'));
+  assert.ok(hidden('.aimode'));
+  assert.ok(!hidden('.all'));
+  assert.ok(!hidden('.result'));
+});
+
+test('Search: falls back to the "AI Overview" heading when Google renames the container', () => {
+  const { $ } = setup(SEARCH, `
+    <div id="center_col">
+      <div class="top-block"><div class="x"><div class="h">AI Overview</div><p>Generated text</p></div></div>
+      <div id="rso"><div class="result"><div>AI Overview</div>An organic result</div></div>
+    </div>`);
+  assert.equal($('.top-block').getAttribute(Core.ATTR), 'hidden');
+  assert.ok(!$('#rso').closest(`[${Core.ATTR}]`), 'organic results are never hidden');
+  assert.ok(!$('.result').hasAttribute(Core.ATTR));
+});
+
+test('Search: heading fallback works in other languages', () => {
+  const { $ } = setup('https://www.google.fr/search?q=volcan', `
+    <div id="center_col"><div class="top-block"><div>Vue d’ensemble IA</div></div><div id="rso"></div></div>`);
+  assert.equal($('.top-block').getAttribute(Core.ATTR), 'hidden');
+});
+
+test('settings: app and feature toggles turn rules off', () => {
+  const s = Rules.withDefaults({ apps: { docs: false } });
+  const off = setup(DOC, `<div id="docs-gemini-menu" role="menuitem">Gemini</div>`, s);
+  assert.ok(!off.hidden('#docs-gemini-menu'));
+  assert.equal(off.engine.status().active, false);
+
+  const s2 = Rules.withDefaults({ features: { geminiMenu: false } });
+  const off2 = setup(DOC, `<div id="docs-gemini-menu" role="menuitem">Gemini</div><button class="a" aria-label="Ask Gemini"></button>`, s2);
+  assert.ok(!off2.hidden('#docs-gemini-menu'));
+  assert.ok(off2.hidden('button.a'));
+
+  const s3 = Rules.withDefaults({ enabled: false });
+  const off3 = setup(DOC, `<button class="a" aria-label="Ask Gemini"></button>`, s3);
+  assert.ok(!off3.hidden('button.a'));
+});
+
+test('settings: custom labels and custom selectors', () => {
+  const s = Rules.withDefaults({
+    customLabels: 'Magic thing\n// comment',
+    customSelectors: '.my-ai-thing\n:::invalid\n// .ignored',
+  });
+  const { hidden, engine } = setup(DOC, `
+    <button class="m">Magic thing</button><button class="n">Not magic</button>
+    <div class="my-ai-thing"></div><div class="ignored"></div>`, s);
+  assert.ok(hidden('.m'));
+  assert.ok(!hidden('.n'));
+  assert.ok(hidden('.my-ai-thing'));
+  assert.ok(!hidden('.ignored'));
+  assert.ok(engine.status().hidden.includes('custom'));
+});
+
+test('peek shows everything again and back', () => {
+  const { window, engine } = setup(DOC, `<button class="a" aria-label="Ask Gemini"></button>`);
+  const html = window.document.documentElement;
+  assert.ok(html.classList.contains(Core.ON_CLASS));
+  engine.setPeek(true);
+  assert.ok(!html.classList.contains(Core.ON_CLASS));
+  assert.equal(engine.status().peeking, true);
+  engine.setPeek(false);
+  assert.ok(html.classList.contains(Core.ON_CLASS));
+});
+
+test('highlight mode outlines instead of hiding', () => {
+  const s = Rules.withDefaults({ mode: 'highlight' });
+  const { window } = setup(DOC, `<button aria-label="Ask Gemini"></button>`, s);
+  const css = window.document.getElementById('degemini-style').textContent;
+  assert.match(css, /outline: 2px dashed/);
+  assert.match(css, /\[data-degemini="sep"\] \{ display: none/);
+});
+
+test('reacts to UI that appears later (MutationObserver)', async () => {
+  const { window, $ } = setup(DOC, `<div id="root"></div>`);
+  $('#root').innerHTML = '<div class="goog-menu" role="menu"><div class="goog-menuitem late" role="menuitem">Help me write</div></div>';
+  await new Promise((r) => window.setTimeout(r, 60));
+  assert.equal($('.late').getAttribute(Core.ATTR), 'hidden');
+});
+
+test('withDefaults fills in rules added in newer versions', () => {
+  const s = Rules.withDefaults({ features: { sidePanel: false }, apps: { gmail: false } });
+  assert.equal(s.features.sidePanel, false);
+  assert.equal(s.features.aiOverview, true);
+  assert.equal(s.features.webOnly, false, 'opt-in rule defaults off');
+  assert.equal(s.apps.gmail, false);
+  assert.equal(s.apps.search, true);
+});

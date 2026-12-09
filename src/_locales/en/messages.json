@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "DeGemini – Remove Gemini & AI Overviews from Google",
+    "description": "Extension name (max 75 chars)"
+  },
+  "extDescription": {
+    "message": "Hide Gemini AI buttons, side panels, AI Overviews and AI Mode in Google Search, Gmail, Docs, Sheets, Slides and Drive.",
+    "description": "Extension description (max 132 chars)"
+  }
+}

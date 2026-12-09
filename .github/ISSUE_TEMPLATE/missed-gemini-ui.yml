@@ -1,0 +1,50 @@
+name: Gemini / AI UI that DeGemini missed
+description: Still seeing a Gemini button, panel or AI Overview? Tell us where.
+title: "[Missed] "
+labels: [missed-ui]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which Google app?
+      options:
+        - Google Search
+        - Gmail
+        - Google Docs
+        - Google Sheets
+        - Google Slides
+        - Google Drive
+        - Google Calendar
+        - Keep / Chat / Meet
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: label
+    attributes:
+      label: What does the button or panel say?
+      description: The exact text or tooltip, e.g. "Help me organize".
+      placeholder: Help me organize
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Google interface language
+      placeholder: English (US)
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Please crop out anything private (document text, emails, names).
+  - type: textarea
+    id: html
+    attributes:
+      label: (Optional) HTML of the element
+      description: Right-click the element → Inspect → right-click the highlighted line → Copy → Copy outerHTML.
+      render: html
+  - type: input
+    id: version
+    attributes:
+      label: DeGemini version
+      description: Shown at the top of the DeGemini settings page.
