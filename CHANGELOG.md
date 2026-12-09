@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.3.0 — 2026-12-10
+
+Many more Gemini features, with Gemini-related selectors adapted from [Stevo's AI Blocklist](https://github.com/Stevoisiak/Stevos-AI-Blocklist) (MIT) and checked against live pages.
+
+- **Gmail:** the header Ask Gemini wrapper (previously left behind), the Help me write icon and prompt in compose, the Summarize card, Gemini's AI summary in Gmail search, the Gemini promo banner.
+- **Drive:** the header Ask Gemini button (previously still visible), Help me organize / Suggest file moves, the AI Overview search wrapper, Gemini in the PDF viewer, Audio Overview, Gemini promos.
+- **Docs, Sheets, Slides, Forms:** the Gemini header button, floating Help me write and Refine, Tools › Gemini, Sheets' Gemini formula fixes and AI column, Slides' generate-slide rail, Help me visualize and Beautify this slide, the Forms Gemini popup.
+- **Search:** the AI Mode button in the search box, the AI Mode tools under it (Create images, Ask about files, Brainstorm), the AI Mode sidebar and history, AI-generated topic descriptions.
+- **YouTube:** Ask questions and the AI summary in descriptions, Ask about this video, Ask YouTube search and chip, live-chat summaries.
+- **Maps:** Ask Maps in the rail and settings, the Ask anything dialog, Gemini review summaries.
+- **New switch: Gemini promos** — Try Gemini callouts, upsell banners, the Gemini tile in the app launcher and Get a Google AI plan in the account menu (runs in Google's launcher frames). Chat's Summarize with Gemini and Classroom's Gemini tab.
+- **Fix:** the Google homepage logo is never hidden when a doodle links to AI Mode.
+- **Sturdier:** a CSS selector a browser rejects is skipped instead of stopping the scan.
+
 ## 2.2.0 — 2026-12-10
 
 - **All 187 Google Search domains** (from Google's own list; `npm run domains` refreshes it). Previously 58; google.cat and many others were missed.

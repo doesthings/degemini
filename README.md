@@ -31,11 +31,12 @@ A free, open-source extension for **Chrome and Firefox** that hides Gemini butto
 | **Google Docs** | The **Gemini** menu · “Ask Gemini” sparkle · side panel · “Write with Gemini” bar · “Help me write”, “Refine”, Gemini suggestions in menus |
 | **Google Sheets** | “Summarize this data” · “Help me create a table” · the `=AI()` function suggestion · Gemini menu and panel |
 | **Google Slides** | The “Let’s start creating” Gemini dialog on new decks (closed for you) · “Create a slide” nudges · “Generate an image” |
-| **Google Drive** | “Ask Gemini” · “Catch me up” · “Suggest file names” · AI Overview search button |
-| **Calendar, Keep, Chat, Meet** | “Ask Gemini” button and Gemini side panel |
+| **Google Drive** | “Ask Gemini” · “Catch me up” · “Suggest file names/moves” · “Help me organize” · AI Overview search · Gemini in the PDF viewer · Audio Overview |
+| **Calendar, Keep, Chat, Meet, Classroom** | “Ask Gemini” button and Gemini side panel · Chat’s “Summarize with Gemini” · Classroom’s Gemini tab |
+| **Everywhere** | “Try Gemini” callouts · Gemini upsell banners · the Gemini tile in the Google app launcher · “Get a Google AI plan” in the account menu |
 | **Google Forms** | “Help me create a form” · Gemini side panel |
 | **Google Maps** | “Ask Maps” button and the “Make plans with Ask Maps” card |
-| **YouTube** | The Gemini “Ask” button under videos and its chat panel |
+| **YouTube** | The Gemini “Ask” button and chat panel · “Ask questions” and the AI summary in descriptions · “Ask about this video” · “Ask YouTube” search and chip · live-chat summaries |
 | **Google Photos** | “Ask Photos” · “Help me edit” |
 
 Works on **all 187 Google Search domains** (google.com, google.co.uk, google.de, google.cat…), in **30+ interface languages**, signed in or out, on desktop and the mobile site, and inside embedded Google frames.
@@ -149,6 +150,10 @@ DeGemini is free and always will be. If it made Google a little calmer for you, 
 [![Star on GitHub](https://img.shields.io/badge/Star%20on%20GitHub-%E2%AD%90-yellow?style=for-the-badge&logo=github)](https://github.com/doesthings/degemini)
 
 </div>
+
+## Credits
+
+Many of the Gemini selectors for Gmail, Drive, Docs, Sheets, Slides, Forms, Maps, Search and YouTube were adapted from [Stevo's AI Blocklist](https://github.com/Stevoisiak/Stevos-AI-Blocklist) (MIT, © Stevoisiak), a uBlock Origin / AdGuard filter list that also covers AI features on many non-Google sites. See [NOTICE](NOTICE).
 
 ## License
 

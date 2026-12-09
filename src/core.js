@@ -76,6 +76,8 @@
     if (h === 'maps.google.com') return 'maps';
     if (h === 'www.youtube.com' || h === 'm.youtube.com') return 'youtube';
     if (h === 'photos.google.com') return 'photos';
+    if (h === 'ogs.google.com') return 'launcher'; // app launcher & account menu frames
+    if (h === 'classroom.google.com') return 'more';
     if (h === 'mail.google.com') return 'gmail';
     if (h === 'drive.google.com') return 'drive';
     if (h === 'calendar.google.com') return 'calendar';
@@ -138,6 +140,11 @@
       for (const re of rule.labels || []) if (re.test(label)) return rule;
     }
     return null;
+  }
+
+  /** querySelectorAll that never throws (a selector one browser rejects is skipped). */
+  function qsa(doc, sel) {
+    try { return doc.querySelectorAll(sel); } catch (_) { return []; }
   }
 
   function isValidSelector(doc, sel) {
@@ -353,12 +360,12 @@
       for (const rule of rules) {
         if (found.has(rule.id)) continue;
         for (const sel of rule.selectors || []) {
-          const n = doc.querySelectorAll(sel).length;
+          const n = qsa(doc, sel).length;
           if (n) { found.set(rule.id, n); break; }
         }
       }
       if (!found.has('custom')) {
-        const n = customSelectors.reduce((acc, s) => acc + doc.querySelectorAll(s).length, 0);
+        const n = customSelectors.reduce((acc, s) => acc + qsa(doc, s).length, 0);
         if (n) found.set('custom', n);
       }
 
@@ -374,7 +381,7 @@
             const block = blockFor(el, anchorSel);
             if (block) { mark(block, rule.id); got = true; }
           };
-          for (const sel of b.anchors || []) for (const el of doc.querySelectorAll(sel)) take(el);
+          for (const sel of b.anchors || []) for (const el of qsa(doc, sel)) take(el);
           if (got || !b.heading) continue;
           // Real headings first; they may sit inside #rso in newer layouts.
           for (const h of doc.querySelectorAll(HEADING)) {
@@ -396,7 +403,7 @@
       // 4. Dialogs we close instead of hide.
       for (const rule of rules) {
         for (const sel of rule.close || []) {
-          for (const btn of doc.querySelectorAll(sel)) {
+          for (const btn of qsa(doc, sel)) {
             if (closed.has(btn)) continue;
             closed.add(btn);
             found.set(rule.id, (found.get(rule.id) || 0) + 1);

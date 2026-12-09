@@ -28,7 +28,7 @@ function setup(url, body, settings) {
     return css
       .split('\n')
       .map((l) => l.replace(/^html\.degemini-on /, '').replace(/ \{.*$/, ''))
-      .filter((s) => !s.startsWith('['))
+      .filter((s) => !s.startsWith('[data-degemini'))
       .some((s) => { try { return !!el.closest(s); } catch (_) { return false; } });
   };
   return { window, engine, changes, $, hidden };
@@ -420,6 +420,64 @@ test('Forms: hides Help me create a form', () => {
     <div role="toolbar"><div role="button" class="hmc">Help me create a form</div><div role="button" class="preview">Preview</div></div>`);
   assert.ok(hidden('.hmc'));
   assert.ok(!hidden('.preview'));
+});
+
+test('Search: never hides the Google logo when a doodle links to AI Mode', () => {
+  const { hidden } = setup('https://www.google.com/', `
+    <div id="hplogoo"><a class="doodle" href="/search?q=x&udm=50"><img id="hplogo" alt="Google"></a></div>
+    <a id="mlogo" class="mlogo" href="/search?q=x&udm=50">Google</a>
+    <a class="aimode" href="/search?q=x&udm=50">AI Mode</a>`);
+  assert.ok(!hidden('.doodle'));
+  assert.ok(!hidden('.mlogo'));
+  assert.ok(hidden('.aimode'));
+});
+
+test('Gemini extras: Try Gemini, Gmail compose icon, Drive organize chip, launcher tile, account menu', () => {
+  const g = setup(GMAIL, `
+    <div data-rp-placement-id="gemkick-pep-icon-callout-id" class="try">Try Gemini</div>
+    <div class="bDl" command="sdt">✨</div><div class="bDl" command="send" class="send">Send</div>
+    <div class="eJPjde">Summary</div>`);
+  assert.ok(g.hidden('.try'));
+  assert.ok(g.hidden('.bDl[command="sdt"]'));
+  assert.ok(!g.hidden('.bDl[command="send"]'));
+  assert.ok(g.hidden('.eJPjde'));
+
+  const d = setup(DRIVE, `<div data-test-id="help-me-organize-chip-container" class="org"><button>Help me organize</button></div>
+    <div role="toolbar"><div role="button" class="moves">Suggest file moves</div><div role="button" class="share">Share</div></div>`);
+  assert.ok(d.hidden('.org'));
+  assert.ok(d.hidden('.moves'));
+  assert.ok(!d.hidden('.share'));
+
+  assert.equal(Core.detectApp('https://ogs.google.com/u/0/widget/app'), 'launcher');
+  const l = setup('https://ogs.google.com/u/0/widget/app', `
+    <div class="LVal7b"><ul><li class="j1ei8c gem"><a data-pid="658">Gemini</a></li><li class="j1ei8c gmail"><a data-pid="23">Gmail</a></li></ul></div>
+    <div class="LVal7b nq7pOb"><ul><li class="j1ei8c fav"><a data-pid="658">Gemini</a></li></ul></div>
+    <div class="bwIQH plan"><span data-label="Get a Google AI plan">Get a Google AI plan</span></div>`);
+  assert.ok(l.hidden('.gem'));
+  assert.ok(!l.hidden('.gmail'));
+  assert.ok(!l.hidden('.fav'), 'a Gemini tile the user pinned to favourites stays');
+  assert.ok(l.hidden('.plan'));
+});
+
+test('YouTube extras: description AI summary, Ask questions, Ask YouTube search, AI Mode chip', () => {
+  const { hidden } = setup('https://www.youtube.com/watch?v=x', `
+    <div id="description"><yt-video-description-youchat-section-view-model class="askq"></yt-video-description-youchat-section-view-model>
+      <div id="video-summary">AI summary</div><div id="chapters" class="chapters">Chapters</div></div>
+    <div class="ytSearchboxComponentActions"><button class="ytSearchboxComponentActionsButton ask" client-ve-type="1">Ask</button></div>
+    <yt-chip-cloud-chip-renderer chip-style="STYLE_AI_MODE_CHIP" class="chip">Ask YouTube</yt-chip-cloud-chip-renderer>
+    <yt-chip-cloud-chip-renderer chip-style="STYLE_DEFAULT" class="chip2">Shorts</yt-chip-cloud-chip-renderer>`);
+  assert.ok(hidden('.askq'));
+  assert.ok(hidden('#video-summary'));
+  assert.ok(!hidden('.chapters'));
+  assert.ok(hidden('.ask'));
+  assert.ok(hidden('.chip'));
+  assert.ok(!hidden('.chip2'));
+});
+
+test('a selector the browser rejects never stops the scan', () => {
+  const s = Rules.withDefaults({ customSelectors: 'div:unknown-pseudo(x)', customLabels: 'Make it pop' });
+  const { hidden } = setup(DOC, `<div role="button" class="pop">Make it pop</div>`, s);
+  assert.ok(hidden('.pop'));
 });
 
 test('settings: app and feature toggles turn rules off', () => {
