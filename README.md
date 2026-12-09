@@ -6,7 +6,7 @@
 
 **Remove Gemini and AI Overviews from Google Search, Gmail, Docs, Sheets, Slides and Drive.**
 
-A free, open-source browser extension that hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode, and leaves everything else exactly where it was.
+A free, open-source extension for **Chrome and Firefox** that hides Gemini buttons, side panels, “Help me write”, AI Overviews and AI Mode, and leaves everything else exactly where it was.
 
 [![CI](https://github.com/doesthings/degemini/actions/workflows/ci.yml/badge.svg)](https://github.com/doesthings/degemini/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/doesthings/degemini?label=download)](https://github.com/doesthings/degemini/releases/latest)
@@ -40,26 +40,32 @@ Every line is a separate switch. Keep Gemini in Gmail but not in Docs, or hide A
 - **One extension for all of Google.** Search, Gmail, Docs, Sheets, Slides, Drive, Calendar, Keep, Chat and Meet.
 - **Per-app and per-feature switches**, plus a master switch.
 - **Peek**: show Gemini on the current tab for a moment, without turning anything off.
-- **Keyboard shortcuts**: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> turns DeGemini on or off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> peeks. Change them at `chrome://extensions/shortcuts`.
+- **Keyboard shortcuts**: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> turns DeGemini on or off, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> peeks. Change them at `chrome://extensions/shortcuts` (Firefox: *about:addons* → ⚙ → Manage Extension Shortcuts).
 - **Your own rules**: add button labels (in any language) or CSS selectors when Google ships something new.
 - **Highlight mode**: outline what DeGemini catches in red instead of hiding it.
 - **Badge** with the number of AI features hidden on the current page, and a popup that lists them.
 - **Never touches your content.** Labels are only matched on buttons and menu items, never inside documents, spreadsheets, slides, file lists, emails or search results — a file called “Gemini notes” stays put.
 - **No flicker, no lag.** Known UI is hidden with CSS before it paints; a batched observer catches the rest and sits at zero CPU when the page is idle.
 - **Tidy menus.** Removing an item never leaves two separator lines in a row.
-- **Import / export** your settings as JSON. Settings sync across your Chrome profile.
+- **Import / export** your settings as JSON. Settings sync across your browser profile.
 
 ## Install
 
-### From GitHub (now)
+### Chrome, Edge, Brave, Arc, Opera, Vivaldi
 
-1. Download `degemini-x.y.z.zip` from the [latest release](https://github.com/doesthings/degemini/releases/latest) and unzip it.
+1. Download `degemini-x.y.z-chrome.zip` from the [latest release](https://github.com/doesthings/degemini/releases/latest) and unzip it.
 2. Open `chrome://extensions` and switch on **Developer mode** (top right).
 3. Click **Load unpacked**, pick the unzipped folder, and reload your Google tabs.
 
-Works in **Chrome, Edge, Brave, Arc, Opera, Vivaldi** and other Chromium browsers (version 110+).
+Any Chromium browser, version 110 or newer.
 
-### Chrome Web Store
+### Firefox
+
+Download `degemini-x.y.z-firefox.xpi` from the [latest release](https://github.com/doesthings/degemini/releases/latest) and open it in Firefox (drag it onto a window, or *about:addons* → ⚙ → **Install Add-on From File**). Firefox 140 or newer.
+
+> Only Mozilla-signed `.xpi` files install permanently. If a release only has `degemini-x.y.z-firefox.zip`, you can try it until the next restart: open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and pick the zip.
+
+### Chrome Web Store / Firefox Add-ons
 
 Coming soon.
 
@@ -96,10 +102,10 @@ Google renames things often. [Open an issue](https://github.com/doesthings/degem
 git clone https://github.com/doesthings/degemini.git
 cd degemini
 npm install
-npm run check   # lint + tests + build → dist/degemini-<version>.zip
+npm run check   # lint + tests + build → dist/degemini-<version>-{chrome,firefox}.zip
 ```
 
-Load `src/` with **Load unpacked** while developing.
+Load `src/` with **Load unpacked** in Chrome, or `about:debugging` → **Load Temporary Add-on** → `src/manifest.json` in Firefox, while developing.
 
 ```
 src/

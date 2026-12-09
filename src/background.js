@@ -1,7 +1,9 @@
 /*
- * DeGemini service worker: toolbar badge, keyboard shortcuts, first-run page.
+ * DeGemini background: toolbar badge, keyboard shortcuts, first-run page.
+ * Chrome runs this as a service worker; Firefox loads it as a background
+ * script after rules.js (manifest "background.scripts").
  */
-importScripts('rules.js');
+if (typeof importScripts === 'function') importScripts('rules.js');
 const { withDefaults } = globalThis.DeGeminiRules;
 
 const BADGE_COLOR = '#1a73e8';

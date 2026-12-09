@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npx --yes web-ext@8 lint --source-dir dist/firefox --self-hosted
       - uses: actions/upload-artifact@v4
         with:
           name: degemini-extension

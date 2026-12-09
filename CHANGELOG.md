@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 — 2026-12-09
+
+- **Firefox support** (Firefox 140+). Every release now ships `degemini-<version>-chrome.zip` and `degemini-<version>-firefox.zip`, plus a Mozilla-signed `.xpi` once signing keys are set up.
+- The “Change shortcuts” button opens Firefox's own shortcut settings.
+
 ## 2.0.0 — 2026-12-09
 
 First public release as **DeGemini**.

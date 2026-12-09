@@ -130,7 +130,12 @@ $('all-on').addEventListener('click', () =>
   save({ features: Object.fromEntries(RULES.map((r) => [r.id, r.id === 'webOnly' ? settings.features.webOnly : true])) }, 'Hiding all AI features'));
 $('all-off').addEventListener('click', () =>
   save({ features: Object.fromEntries(RULES.map((r) => [r.id, false])) }, 'Showing all AI features'));
-$('shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+$('shortcuts').addEventListener('click', () => {
+  // Firefox has its own shortcut page and won't open chrome:// URLs.
+  if (chrome.commands && chrome.commands.openShortcutSettings) chrome.commands.openShortcutSettings();
+  else if (/Firefox\//.test(navigator.userAgent)) alert('Open about:addons, click the gear icon and choose “Manage Extension Shortcuts”.');
+  else chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+});
 
 $('customLabels').addEventListener('input', debounce((e) => save({ customLabels: e.target.value }), 400));
 $('customSelectors').addEventListener('input', debounce((e) => {

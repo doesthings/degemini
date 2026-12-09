@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
 
+env:
+  AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -25,7 +28,20 @@ jobs:
         run: |
           v=$(node -p "require('./src/manifest.json').version")
           [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != manifest v$v"; exit 1; }
+      - name: Lint the Firefox build
+        run: npx --yes web-ext@8 lint --source-dir dist/firefox --self-hosted
+      - name: Sign the Firefox build with Mozilla (needs AMO_JWT_ISSUER / AMO_JWT_SECRET)
+        if: ${{ env.AMO_JWT_ISSUER != '' }}
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx --yes web-ext@8 sign --source-dir dist/firefox --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir dist/signed
+          mv dist/signed/*.xpi "dist/degemini-${GITHUB_REF_NAME#v}-firefox.xpi"
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.xpi
           generate_release_notes: true

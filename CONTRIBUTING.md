@@ -29,12 +29,12 @@ Use the [“Gemini / AI UI that DeGemini missed”](https://github.com/doesthing
 npm install
 npm test          # jsdom unit tests
 npm run lint      # syntax-check src/
-npm run build     # dist/degemini-<version>.zip
+npm run build     # dist/degemini-<version>-chrome.zip and -firefox.zip
 ```
 
-Load `src/` via `chrome://extensions` → **Load unpacked** to try changes live.
+Load `src/` via `chrome://extensions` → **Load unpacked** (Chrome) or `about:debugging` → **Load Temporary Add-on** → `src/manifest.json` (Firefox) to try changes live. `src/manifest.json` carries the keys for both browsers; the build writes a clean manifest for each.
 
 ## Releasing
 
 1. Bump `version` in both `src/manifest.json` and `package.json` (a test checks they match) and add a `CHANGELOG.md` entry.
-2. Tag and push: `git tag v2.0.1 && git push --tags`. The release workflow builds the zip and publishes a GitHub release.
+2. Tag and push: `git tag v2.1.1 && git push --tags`. The release workflow builds both zips and publishes a GitHub release. If the repository has the `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` secrets (from addons.mozilla.org → Developer Hub → API keys), it also has Mozilla sign the Firefox build and attaches the installable `.xpi`.
