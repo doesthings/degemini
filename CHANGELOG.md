@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- “Buy me a coffee” (Ko-fi) link in the popup and settings page.
+
 ## 2.1.0 — 2026-12-09
 
 - **Firefox support** (Firefox 140+). Every release now ships `degemini-<version>-chrome.zip` and `degemini-<version>-firefox.zip`, plus a Mozilla-signed `.xpi` once signing keys are set up.

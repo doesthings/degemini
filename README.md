@@ -12,8 +12,9 @@ A free, open-source extension for **Chrome and Firefox** that hides Gemini butto
 [![Latest release](https://img.shields.io/github/v/release/doesthings/degemini?label=download)](https://github.com/doesthings/degemini/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Permissions: storage only](https://img.shields.io/badge/permissions-storage%20only-brightgreen)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20this%20project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/doesthings)
 
-[**Download**](https://github.com/doesthings/degemini/releases/latest) · [Website](https://doesthings.github.io/degemini/) · [Report missed Gemini UI](https://github.com/doesthings/degemini/issues/new?template=missed-gemini-ui.yml)
+[**Download**](https://github.com/doesthings/degemini/releases/latest) · [Website](https://doesthings.github.io/degemini/) · [Report missed Gemini UI](https://github.com/doesthings/degemini/issues/new?template=missed-gemini-ui.yml) · [Donate](https://ko-fi.com/doesthings)
 
 <img src="docs/og.png" width="720" alt="DeGemini: Remove Gemini from Google. Works on Search, Gmail, Docs, Sheets, Slides and Drive.">
 
@@ -119,6 +120,17 @@ docs/             the website (GitHub Pages)
 ```
 
 Adding support for new Gemini UI is usually one line in [`src/rules.js`](src/rules.js) plus a fixture in [`tests/engine.test.js`](tests/engine.test.js). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support DeGemini
+
+DeGemini is free and always will be. If it made Google a little calmer for you, you can buy me a coffee. It keeps the rules up to date as Google ships new AI buttons.
+
+<div align="center">
+
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/doesthings)
+[![Star on GitHub](https://img.shields.io/badge/Star%20on%20GitHub-%E2%AD%90-yellow?style=for-the-badge&logo=github)](https://github.com/doesthings/degemini)
+
+</div>
 
 ## License
 
