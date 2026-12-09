@@ -71,7 +71,7 @@
     'Επισκόπηση AI', 'Επισκόπηση από AI',             // Greek
     'Обзор от ИИ', 'Огляд від ШІ',                    // Russian, Ukrainian
     'AI Genel Bakış', 'Yapay Zeka Genel Bakışı',      // Turkish
-    'סקירה כללית של AI', 'סקירה של AI',               // Hebrew
+    'תקציר מ-AI', 'סקירה כללית של AI', 'סקירה של AI', // Hebrew
     'نظرة عامة بالذكاء الاصطناعي',                     // Arabic
     'एआई से खास जानकारी', 'AI से खास जानकारी',          // Hindi
     'Ikhtisar AI', 'Ringkasan AI',                    // Indonesian

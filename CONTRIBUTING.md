@@ -23,6 +23,25 @@ Use the [“Gemini / AI UI that DeGemini missed”](https://github.com/doesthing
 - Never hide anything inside user content. `USER_CONTENT` in `src/core.js` lists the containers that are always skipped; extend it if you find a new one.
 - Prefer hiding over clicking. Only use `close` for modal dialogs, where hiding would leave a backdrop.
 
+## Testing across Google layouts
+
+Google runs many page designs at once and picks one per browser profile (sign-in state, cookies, language, region, screen width, device). A fix that works on your page may not work on someone else's. To cover them:
+
+- **Vary language and region** with `hl` and `gl`: `https://www.google.de/search?q=warum+ist+der+himmel+blau&hl=de&gl=de`.
+- **Signed in vs signed out**: compare your normal profile with a guest/incognito window; they often get different designs.
+- **Phone layout**: DevTools → device toolbar (Ctrl+Shift+M) with a phone preset, then reload, so Google serves the real mobile site.
+- **Run the layout probe**: paste [`layout-probe.js`](https://doesthings.github.io/degemini/layout-probe.js) (built from `src/` by `npm run build`) into the Console. It changes nothing and prints what this version of DeGemini would hide, any AI heading left over, and AI-looking controls no rule covers. Ask reporters for its output instead of raw HTML.
+
+Layouts seen so far (December 2026), all covered by tests in `tests/engine.test.js`:
+
+| Design | Where the AI Overview sits | Notes |
+| --- | --- | --- |
+| Classic, signed in | above `#rso`, in `#Odp5De` | `data-aioc`, `jscontroller="EYwa3d"` |
+| Signed out | above `#rso` | contains source cards (`a h3`), its own `role="navigation"` and an "Ask anything" box |
+| Japanese / German / Hebrew | above `#rso` **and** a second AI block inside `#rso` | |
+| Mobile site | inside `#rso` as its own result slot | |
+| Left-rail (issue #2) | presumably inside `#rso` | heading-only fallback |
+
 ## Development
 
 ```bash

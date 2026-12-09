@@ -191,8 +191,11 @@
    * navigation, i.e. the AI block itself. Works whether the block sits above
    * the results or inside #rso. Returns null if nothing sensible is found.
    */
-  function blockFor(start) {
+  function blockFor(start, anchorSel) {
     const doc = start.ownerDocument;
+    // Start from the outermost known container, so the block's own
+    // cited-source cards (links with titles) and nav count as part of it.
+    if (anchorSel) for (let a = start.closest(anchorSel); a; a = a.parentElement && a.parentElement.closest(anchorSel)) start = a;
     // A result's own title/link, the search box, navigation or anything typeable.
     if (start.closest('a[href], textarea, input, select, [contenteditable], [role="navigation"], form, script, style')) return null;
     let node = start;
@@ -202,7 +205,10 @@
       if (p.matches('[role="main"]') || holdsResults(p, node)) break;
       node = p;
     }
-    if (node === doc.body || node.matches('[role="main"]') || node.matches(RESULTS) || node.querySelector(STRUCTURE)) return null;
+    if (node === doc.body || node.matches('[role="main"]') || node.matches(RESULTS)) return null;
+    // Structure inside `start` (e.g. the overview's own source carousel nav)
+    // belongs to the block; anything else means we climbed too far.
+    for (const x of node.querySelectorAll(STRUCTURE)) if (!start.contains(x)) return null;
     return node;
   }
 
@@ -337,9 +343,10 @@
         if (!rule.blocks) continue;
         for (const b of rule.blocks) {
           let got = false;
+          const anchorSel = (b.anchors || []).join(',');
           const take = (el) => {
             if (el.closest(`[${ATTR}]`)) { got = true; return; }
-            const block = blockFor(el);
+            const block = blockFor(el, anchorSel);
             if (block) { mark(block, rule.id); got = true; }
           };
           for (const sel of b.anchors || []) for (const el of doc.querySelectorAll(sel)) take(el);
@@ -432,6 +439,7 @@
 
   const api = {
     createEngine, detectApp, labelOf, matchLabel, activeRules, buildCss, blockFor, norm,
+    CONTROLS, USER_CONTENT, HEADING,
     parseCustomSelectors, customLabelRule, ON_CLASS, ATTR, RULE_ATTR,
   };
   root.DeGemini = api;

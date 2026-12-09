@@ -38,10 +38,17 @@ body:
       label: Screenshot
       description: Please crop out anything private (document text, emails, names).
   - type: textarea
+    id: probe
+    attributes:
+      label: Layout report (most helpful)
+      description: |
+        Google shows different people different page designs, so this tells us what yours looks like. On the page with the leftover AI, press F12 (or Ctrl+Shift+J / Cmd+Option+J) to open the Console, paste everything from https://doesthings.github.io/degemini/layout-probe.js and press Enter. The report is copied to your clipboard; paste it here. It contains no URLs, search terms or result text, but feel free to read it first.
+      render: json
+  - type: textarea
     id: html
     attributes:
       label: (Optional) HTML of the element
-      description: Right-click the element → Inspect → right-click the highlighted line → Copy → Copy outerHTML.
+      description: Right-click the element → Inspect → right-click the highlighted line → Copy → Copy outerHTML. If it's too long for GitHub, use the layout report above instead.
       render: html
   - type: input
     id: version

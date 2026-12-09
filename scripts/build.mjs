@@ -26,6 +26,19 @@ const targets = {
 };
 
 mkdirSync(dist, { recursive: true });
+
+// The layout probe people paste into the console on a Google page
+// (CONTRIBUTING.md → "Testing across Google layouts"). Built from the real
+// engine so it reports exactly what this version would hide.
+const probe = [
+  `// DeGemini ${manifest.version} layout probe. Paste into the browser console on a Google page.`,
+  `// Changes nothing; prints a report with no URLs, search terms or result text.`,
+  readFileSync(join(src, 'rules.js'), 'utf8'),
+  readFileSync(join(src, 'core.js'), 'utf8'),
+  readFileSync(join(root, 'scripts', 'probe-report.js'), 'utf8').replace('__VERSION__', manifest.version),
+].join('\n');
+writeFileSync(join(root, 'docs', 'layout-probe.js'), probe);
+console.log('✔ built docs/layout-probe.js');
 for (const [name, transform] of Object.entries(targets)) {
   const stage = join(dist, name);
   const out = join(dist, `degemini-${manifest.version}-${name}.zip`);

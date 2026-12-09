@@ -273,6 +273,41 @@ test('Search (nl, classic layout): hides the whole overview and the AI-modus but
   assert.ok(!$('[role="navigation"]').closest(`[${Core.ATTR}="hidden"]`), 'tab bar itself stays');
 });
 
+test('Search (signed-out layout): overview with source cards and an Ask box is hidden whole', () => {
+  const { $ } = setup(SEARCH, `
+    <textarea name="q">why is the sky blue</textarea>
+    <div role="main">
+      <div class="top"><div id="Odp5De"><div jscontroller="EYwa3d">
+        <div data-aioc=""><div role="heading">AI Overview</div><p>Rayleigh scattering…</p></div>
+        <div class="sources">
+          <a href="https://spaceplace.nasa.gov/x"><h3>Why is the Sky Blue? | NASA Space Place</h3></a>
+          <a href="https://noaa.gov/y"><h3>Why is the Sky Blue? | NESDIS</h3></a>
+          <button>Show all</button>
+          <div role="navigation" class="carousel-nav"><button>›</button></div>
+        </div>
+        <div class="ask"><textarea placeholder="Ask anything"></textarea></div>
+      </div></div></div>
+      <div id="center_col"><div id="rso"><div class="result"><a href="https://x.org"><h3>Blue sky</h3></a></div></div></div>
+    </div>`);
+  assert.equal($('.top').getAttribute(Core.ATTR), 'hidden', 'whole block incl. sources and Ask box');
+  assert.ok(!$('#center_col').closest(`[${Core.ATTR}]`));
+});
+
+test('Search (mobile site): overview is its own slot inside #rso; Videos and results stay', () => {
+  const { $ } = setup(SEARCH, `
+    <textarea name="q">how do rainbows form</textarea>
+    <div role="main"><div id="rso">
+      <div class="slot"><div class="wrap"><div jscontroller="EYwa3d"><div data-aioc="">
+        <div role="heading">AI Overview</div><p>A rainbow forms when…</p>
+        <a href="https://noaa.gov/x"><h3>National Environmental…</h3></a><button>Show more</button>
+      </div></div></div></div>
+      <div class="videos"><div role="heading">Videos</div><a href="https://youtube.com/x"><h3>How Do Rainbows Form?</h3></a></div>
+    </div></div>`);
+  assert.equal($('.slot').getAttribute(Core.ATTR), 'hidden');
+  assert.ok(!$('.videos').hasAttribute(Core.ATTR));
+  assert.ok(!$('#rso').hasAttribute(Core.ATTR));
+});
+
 test('Search (nl, left-rail layout): overview inside #rso with no known markers', () => {
   const { $, hidden } = setup(NL, `
     <div class="rail"><a href="/" class="g-logo">G</a></div>
@@ -306,7 +341,7 @@ test('Search: never hides results that merely talk about AI Overviews', () => {
 test('Search: AI Mode is recognised in many languages, but not inside results', () => {
   const { hidden } = setup('https://www.google.de/search?q=x', `
     <div class="tabs">
-      <button role="link" class="de">KI-Modus</button>
+      <button role="link" class="de">KI‐Modus</button>
       <a href="/search?q=x" class="fr">Mode IA</a>
       <a href="/search?q=x" class="ja">AI モード</a>
       <a href="/search?q=x" class="keep">Bilder</a>
@@ -323,6 +358,10 @@ test('labelOf normalises odd Unicode (NBSP, zero-width, non-breaking hyphen)', (
   b.textContent = 'AI\u00a0\u200bMode';
   assert.equal(Core.labelOf(b), 'AI Mode');
   assert.ok(Rules.AI_OVERVIEW.test(Core.norm('AI\u2011overzicht')));
+  // Real headings seen on Google, December 2026.
+  for (const t of ['AI Overview', 'AI-overzicht', 'Übersicht mit KI', 'Aperçu IA', 'AI による概要', 'תקציר מ-AI']) {
+    assert.ok(Rules.AI_OVERVIEW.test(Core.norm(t)), t);
+  }
 });
 
 test('settings: app and feature toggles turn rules off', () => {
