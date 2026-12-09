@@ -63,7 +63,7 @@ Any Chromium browser, version 110 or newer.
 
 Download `degemini-x.y.z-firefox.xpi` from the [latest release](https://github.com/doesthings/degemini/releases/latest) and open it in Firefox (drag it onto a window, or *about:addons* → ⚙ → **Install Add-on From File**). Firefox 140 or newer.
 
-> Only Mozilla-signed `.xpi` files install permanently. If a release only has `degemini-x.y.z-firefox.zip`, you can try it until the next restart: open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and pick the zip.
+The `.xpi` is signed by Mozilla, so it stays installed after a restart.
 
 ### Chrome Web Store / Firefox Add-ons
 

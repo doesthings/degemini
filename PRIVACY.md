@@ -10,7 +10,7 @@ Nothing. DeGemini does not collect, store, transmit, sell or share any personal 
 
 ## What DeGemini stores
 
-Your DeGemini settings (which apps and features are switched on, and any custom rules you add) are saved with Chrome's `storage.sync` API. Chrome keeps them in your browser profile and, if you have Chrome Sync turned on, syncs them between your own devices. DeGemini's developers never receive them.
+Your DeGemini settings (which apps and features are switched on, and any custom rules you add) are saved with the browser's `storage.sync` API. Chrome or Firefox keeps them in your browser profile and, if you have Chrome Sync or Firefox Sync turned on, syncs them between your own devices. DeGemini's developers never receive them.
 
 ## Network access
 
