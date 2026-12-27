@@ -545,3 +545,17 @@ test('withDefaults fills in rules added in newer versions', () => {
   assert.equal(s.apps.gmail, false);
   assert.equal(s.apps.search, true);
 });
+
+test('Search: AI Mode and its side bar have separate switches', () => {
+  const Rules = require('../src/rules.js');
+  const ids = (features) =>
+    Core.activeRules(Rules.withDefaults({ features }), 'search').map((r) => r.id);
+
+  assert.ok(ids({ aiModeSidebar: false }).includes('aiMode'));
+  assert.ok(!ids({ aiModeSidebar: false }).includes('aiModeSidebar'));
+  assert.ok(ids({ aiMode: false, aiModeSidebar: true }).includes('aiModeSidebar'));
+  assert.ok(!ids({ aiMode: false, aiModeSidebar: true }).includes('aiMode'));
+  // Settings saved before the split keep the side bar as the user had it.
+  assert.ok(!ids({ aiMode: false }).includes('aiModeSidebar'));
+  assert.ok(ids({ aiMode: true }).includes('aiModeSidebar'));
+});

@@ -287,26 +287,31 @@
     {
       id: 'aiMode',
       apps: ['search'],
-      title: '"AI Mode" tab and buttons',
+      title: '"AI Mode" Tab',
       selectors: [
         // Never the Google logo/doodle, which sometimes links to AI Mode.
         'a[href*="udm=50"]:not(:has(#hplogo)):not(#mlogo):not(#hplogoo a)',
-        // [stevo] AI Mode button in the search bar, tools below it, promo, sidebar
+        // [stevo] AI Mode button in the search bar, tools below it, promo
         '.plR5qb:not(.VzUPFe.Sw4CSc.PHjFye)',
         '[role="listitem"]:has(.olrp5b)',
         '[role="button"][data-azi][jsname="pLYtdd"]',
         '[role="button"][data-azi][jsname="KrqAEf"]',
         '[role="button"][data-azi][jsname="aG66rb"]',
         '[jscontroller="DyTeib"]',
+      ],
+      labels: [AI_MODE, /^dive deeper in ai mode\b/i],
+    },
+    {
+      id: 'aiModeSidebar',
+      apps: ['search'],
+      title: 'Sidebar & Buttons',
+      selectors: [
         'button[data-lhsb="new"]',
         '#aim-lhs-panel-threads-view-container',
         '.aim-lhs-panel-container [jsname="gGP3ve"]',
         '.aim-lhs-panel-container .Vt1EGb',
       ],
-      labels: [
-        AI_MODE, /^dive deeper in ai mode\b/i,
-        /^ai mode history\b/i,
-      ],
+      labels: [/^ai mode history\b/i],
     },
     // ── Promos, everywhere ──────────────────────────────────────────────
     {
@@ -398,11 +403,17 @@
   /** Fill in anything missing from stored settings (new rules, new apps). */
   function withDefaults(stored) {
     const s = stored && typeof stored === 'object' ? stored : {};
+    const features = { ...DEFAULT_SETTINGS.features, ...(s.features || {}) };
+    // The side bar used to be part of aiMode: until it has its own saved
+    // value, keep following the choice made there.
+    if (s.features && s.features.aiModeSidebar === undefined && s.features.aiMode === false) {
+      features.aiModeSidebar = false;
+    }
     return {
       ...DEFAULT_SETTINGS,
       ...s,
       apps: { ...DEFAULT_SETTINGS.apps, ...(s.apps || {}) },
-      features: { ...DEFAULT_SETTINGS.features, ...(s.features || {}) },
+      features,
     };
   }
 

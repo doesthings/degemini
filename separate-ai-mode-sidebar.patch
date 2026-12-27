@@ -1,0 +1,161 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1fe7d4a..cdbb4ca 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,9 @@
+ # Changelog
+ 
++## Unreleased
++
++- **Search:** the AI Mode side bar now has its own switch, separate from the AI Mode tab and buttons. If you had AI Mode switched off, the side bar stays visible too.
++
+ ## 2.3.0 — 2026-12-10
+ 
+ Many more Gemini features, with Gemini-related selectors adapted from [Stevo's AI Blocklist](https://github.com/Stevoisiak/Stevos-AI-Blocklist) (MIT) and checked against live pages.
+diff --git a/README.md b/README.md
+index 8013836..4e68670 100644
+--- a/README.md
++++ b/README.md
+@@ -26,7 +26,7 @@ A free, open-source extension for **Chrome and Firefox** that hides Gemini butto
+ 
+ | App | Hidden by default |
+ | --- | --- |
+-| **Google Search** | AI Overviews · the AI Mode tab and buttons · *(opt-in)* always open the classic **Web** results view (`udm=14`) |
++| **Google Search** | AI Overviews · the AI Mode tab and buttons · the AI Mode side bar · *(opt-in)* always open the classic **Web** results view (`udm=14`) |
+ | **Gmail** | “Ask Gemini” button and side panel · “Help me write” · “Summarize this email” |
+ | **Google Docs** | The **Gemini** menu · “Ask Gemini” sparkle · side panel · “Write with Gemini” bar · “Help me write”, “Refine”, Gemini suggestions in menus |
+ | **Google Sheets** | “Summarize this data” · “Help me create a table” · the `=AI()` function suggestion · Gemini menu and panel |
+diff --git a/docs/layout-probe.js b/docs/layout-probe.js
+index 6873cbe..cfd4404 100644
+--- a/docs/layout-probe.js
++++ b/docs/layout-probe.js
+@@ -291,22 +291,27 @@
+       selectors: [
+         // Never the Google logo/doodle, which sometimes links to AI Mode.
+         'a[href*="udm=50"]:not(:has(#hplogo)):not(#mlogo):not(#hplogoo a)',
+-        // [stevo] AI Mode button in the search bar, tools below it, promo, sidebar
++        // [stevo] AI Mode button in the search bar, tools below it, promo
+         '.plR5qb:not(.VzUPFe.Sw4CSc.PHjFye)',
+         '[role="listitem"]:has(.olrp5b)',
+         '[role="button"][data-azi][jsname="pLYtdd"]',
+         '[role="button"][data-azi][jsname="KrqAEf"]',
+         '[role="button"][data-azi][jsname="aG66rb"]',
+         '[jscontroller="DyTeib"]',
++      ],
++      labels: [AI_MODE, /^dive deeper in ai mode\b/i],
++    },
++    {
++      id: 'aiModeSidebar',
++      apps: ['search'],
++      title: 'AI Mode side bar (new thread button and history)',
++      selectors: [
+         'button[data-lhsb="new"]',
+         '#aim-lhs-panel-threads-view-container',
+         '.aim-lhs-panel-container [jsname="gGP3ve"]',
+         '.aim-lhs-panel-container .Vt1EGb',
+       ],
+-      labels: [
+-        AI_MODE, /^dive deeper in ai mode\b/i,
+-        /^ai mode history\b/i,
+-      ],
++      labels: [/^ai mode history\b/i],
+     },
+     // ── Promos, everywhere ──────────────────────────────────────────────
+     {
+@@ -398,11 +403,17 @@
+   /** Fill in anything missing from stored settings (new rules, new apps). */
+   function withDefaults(stored) {
+     const s = stored && typeof stored === 'object' ? stored : {};
++    const features = { ...DEFAULT_SETTINGS.features, ...(s.features || {}) };
++    // The side bar used to be part of aiMode: until it has its own saved
++    // value, keep following the choice made there.
++    if (s.features && s.features.aiModeSidebar === undefined && s.features.aiMode === false) {
++      features.aiModeSidebar = false;
++    }
+     return {
+       ...DEFAULT_SETTINGS,
+       ...s,
+       apps: { ...DEFAULT_SETTINGS.apps, ...(s.apps || {}) },
+-      features: { ...DEFAULT_SETTINGS.features, ...(s.features || {}) },
++      features,
+     };
+   }
+ 
+diff --git a/src/rules.js b/src/rules.js
+index 35a4b5c..c501032 100644
+--- a/src/rules.js
++++ b/src/rules.js
+@@ -289,22 +289,27 @@
+       selectors: [
+         // Never the Google logo/doodle, which sometimes links to AI Mode.
+         'a[href*="udm=50"]:not(:has(#hplogo)):not(#mlogo):not(#hplogoo a)',
+-        // [stevo] AI Mode button in the search bar, tools below it, promo, sidebar
++        // [stevo] AI Mode button in the search bar, tools below it, promo
+         '.plR5qb:not(.VzUPFe.Sw4CSc.PHjFye)',
+         '[role="listitem"]:has(.olrp5b)',
+         '[role="button"][data-azi][jsname="pLYtdd"]',
+         '[role="button"][data-azi][jsname="KrqAEf"]',
+         '[role="button"][data-azi][jsname="aG66rb"]',
+         '[jscontroller="DyTeib"]',
++      ],
++      labels: [AI_MODE, /^dive deeper in ai mode\b/i],
++    },
++    {
++      id: 'aiModeSidebar',
++      apps: ['search'],
++      title: 'AI Mode side bar (new thread button and history)',
++      selectors: [
+         'button[data-lhsb="new"]',
+         '#aim-lhs-panel-threads-view-container',
+         '.aim-lhs-panel-container [jsname="gGP3ve"]',
+         '.aim-lhs-panel-container .Vt1EGb',
+       ],
+-      labels: [
+-        AI_MODE, /^dive deeper in ai mode\b/i,
+-        /^ai mode history\b/i,
+-      ],
++      labels: [/^ai mode history\b/i],
+     },
+     // ── Promos, everywhere ──────────────────────────────────────────────
+     {
+@@ -396,11 +401,17 @@
+   /** Fill in anything missing from stored settings (new rules, new apps). */
+   function withDefaults(stored) {
+     const s = stored && typeof stored === 'object' ? stored : {};
++    const features = { ...DEFAULT_SETTINGS.features, ...(s.features || {}) };
++    // The side bar used to be part of aiMode: until it has its own saved
++    // value, keep following the choice made there.
++    if (s.features && s.features.aiModeSidebar === undefined && s.features.aiMode === false) {
++      features.aiModeSidebar = false;
++    }
+     return {
+       ...DEFAULT_SETTINGS,
+       ...s,
+       apps: { ...DEFAULT_SETTINGS.apps, ...(s.apps || {}) },
+-      features: { ...DEFAULT_SETTINGS.features, ...(s.features || {}) },
++      features,
+     };
+   }
+ 
+diff --git a/tests/engine.test.js b/tests/engine.test.js
+index bc72feb..128eb21 100644
+--- a/tests/engine.test.js
++++ b/tests/engine.test.js
+@@ -545,3 +545,17 @@ test('withDefaults fills in rules added in newer versions', () => {
+   assert.equal(s.apps.gmail, false);
+   assert.equal(s.apps.search, true);
+ });
++
++test('Search: AI Mode and its side bar have separate switches', () => {
++  const Rules = require('../src/rules.js');
++  const ids = (features) =>
++    Core.activeRules(Rules.withDefaults({ features }), 'search').map((r) => r.id);
++
++  assert.ok(ids({ aiModeSidebar: false }).includes('aiMode'));
++  assert.ok(!ids({ aiModeSidebar: false }).includes('aiModeSidebar'));
++  assert.ok(ids({ aiMode: false, aiModeSidebar: true }).includes('aiModeSidebar'));
++  assert.ok(!ids({ aiMode: false, aiModeSidebar: true }).includes('aiMode'));
++  // Settings saved before the split keep the side bar as the user had it.
++  assert.ok(!ids({ aiMode: false }).includes('aiModeSidebar'));
++  assert.ok(ids({ aiMode: true }).includes('aiModeSidebar'));
++});

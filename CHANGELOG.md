@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Search:** the AI Mode side bar now has its own switch, separate from the AI Mode tab and buttons. If you had AI Mode switched off, the side bar stays visible too.
+
 ## 2.3.0 — 2026-12-10
 
 Many more Gemini features, with Gemini-related selectors adapted from [Stevo's AI Blocklist](https://github.com/Stevoisiak/Stevos-AI-Blocklist) (MIT) and checked against live pages.

@@ -1,0 +1,44 @@
+diff --git a/docs/layout-probe.js b/docs/layout-probe.js
+index cfd4404..3ac87a1 100644
+--- a/docs/layout-probe.js
++++ b/docs/layout-probe.js
+@@ -287,7 +287,7 @@
+     {
+       id: 'aiMode',
+       apps: ['search'],
+-      title: '"AI Mode" tab and buttons',
++      title: '"AI Mode" Tab',
+       selectors: [
+         // Never the Google logo/doodle, which sometimes links to AI Mode.
+         'a[href*="udm=50"]:not(:has(#hplogo)):not(#mlogo):not(#hplogoo a)',
+@@ -304,7 +304,7 @@
+     {
+       id: 'aiModeSidebar',
+       apps: ['search'],
+-      title: 'AI Mode side bar (new thread button and history)',
++      title: 'Sidebar & Buttons',
+       selectors: [
+         'button[data-lhsb="new"]',
+         '#aim-lhs-panel-threads-view-container',
+diff --git a/src/rules.js b/src/rules.js
+index c501032..7f44e85 100644
+--- a/src/rules.js
++++ b/src/rules.js
+@@ -285,7 +285,7 @@
+     {
+       id: 'aiMode',
+       apps: ['search'],
+-      title: '"AI Mode" tab and buttons',
++      title: '"AI Mode" Tab',
+       selectors: [
+         // Never the Google logo/doodle, which sometimes links to AI Mode.
+         'a[href*="udm=50"]:not(:has(#hplogo)):not(#mlogo):not(#hplogoo a)',
+@@ -302,7 +302,7 @@
+     {
+       id: 'aiModeSidebar',
+       apps: ['search'],
+-      title: 'AI Mode side bar (new thread button and history)',
++      title: 'Sidebar & Buttons',
+       selectors: [
+         'button[data-lhsb="new"]',
+         '#aim-lhs-panel-threads-view-container',

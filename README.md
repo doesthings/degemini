@@ -26,7 +26,7 @@ A free, open-source extension for **Chrome and Firefox** that hides Gemini butto
 
 | App | Hidden by default |
 | --- | --- |
-| **Google Search** | AI Overviews · the AI Mode tab and buttons · *(opt-in)* always open the classic **Web** results view (`udm=14`) |
+| **Google Search** | AI Overviews · the AI Mode tab and buttons · the AI Mode side bar · *(opt-in)* always open the classic **Web** results view (`udm=14`) |
 | **Gmail** | “Ask Gemini” button and side panel · “Help me write” · “Summarize this email” |
 | **Google Docs** | The **Gemini** menu · “Ask Gemini” sparkle · side panel · “Write with Gemini” bar · “Help me write”, “Refine”, Gemini suggestions in menus |
 | **Google Sheets** | “Summarize this data” · “Help me create a table” · the `=AI()` function suggestion · Gemini menu and panel |
